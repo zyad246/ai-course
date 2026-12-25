@@ -1,0 +1,460 @@
+<section class="lesson" id="ch8">
+<h2>الفصل ٨: الـ First-order logic – مادة BSCS 3380 Artificial Intelligence</h2>
+<p>شرح بالعامية المصرية لسلايدات الفصل ٨ (Russell &amp; Norvig, AI: A Modern Approach, 4th edition). كل سلايد ليها رقمها فوقها، والمصطلحات التقنية سايبها English زي ما هي.</p>
+<p class="slide-ref">السلايد ١ من ٢٧</p>
+<h3>الفصل ٨: الـ First-order logic</h3>
+<blockquote class="slide-quote">
+<p>Artificial Intelligence: A Modern Approach, Fourth Edition</p>
+<p>Chapter 8 – First-order logic</p>
+</blockquote>
+<div class="explain">
+<p>ده شابتر ٨ من كتاب Russell و Norvig، الإصدار الرابع. العنوان First-order logic، واختصاره FOL، وأحياناً بنسميه predicate logic.</p>
+<p>الفكرة كلها في سطر: الشابتر اللي فات كان propositional logic، ودي شايفة الدنيا facts بس، كل حاجة إما true أو false. هنا بنقول إن الدنيا فيها objects (ناس، بيوت، أرقام) وفيها relations بين الحاجات دي (أخو، أكبر من، جوّه) وفيها functions (أبو، أحسن صاحب، +١). لما يكون عندنا الحاجات دي نقدر نتكلم عن كل الدنيا بجملة واحدة صغيرة.</p>
+<p>الشابتر ماشي في ترتيب منطقي: الأول ليه أصلاً محتاجين FOL، وبعدين إزاي نكتب الجملة (syntax) وإمتى تبقى true (semantics)، وفي الآخر مجموعة جمل من الحياة اليومية نتدرب عليها.</p>
+</div>
+<div class="example"><p>قبل ما نبدأ، خلّي في دماغك السؤال اللي الشابتر كله بيجاوب عليه: إزاي أقول &quot;كل الطلبة بيحبوا البرمجة&quot; في جملة واحدة، بدل ما أكتب جملة لكل طالب في الدنيا؟</p></div>
+<p class="slide-ref">السلايد ٢ من ٢٧</p>
+<h3>الـ Outline: الشابتر رايح فين</h3>
+<blockquote class="slide-quote">
+<p>Why FOL?</p>
+<p>Syntax and semantics of FOL</p>
+<p>Fun with sentences</p>
+</blockquote>
+<div class="explain">
+<p>تلات أجزاء بس. الجزء الأول: ليه محتاجين first-order logic، وإيه الحاجات اللي propositional logic مش قادرة تقولها. الجزء التاني: الـ syntax (إزاي الجملة مكتوبة صح) والـ semantics (إمتى الجملة دي true في موديل معين). الجزء التالت: تمارين على جمل زي &quot;الأخوات إخوات&quot; و&quot;ابن العم هو ابن أخو أبوك&quot;، ودي أهم جزء للامتحان لأنها بتختبر إنك فهمت الـ quantifiers.</p>
+</div>
+<div class="example"><p>مثال يوضح ليه FOL أحسن: عندك تلات طلبة علي وسارة وعمر وكلهم بيحبوا البرمجة. في propositional logic هتكتب: Likes(Ali, Programming) ∧ Likes(Sara, Programming) ∧ Likes(Omar, Programming). في FOL جملة واحدة تكفي: ∀x Student(x) ⇒ Likes(x, Programming). ولو عندك مليون طالب، الجملة التانية زي ما هي.</p></div>
+<p class="slide-ref">السلايد ٣ من ٢٧</p>
+<h3>تعريف الـ propositional logic (نقطة البداية)</h3>
+<blockquote class="slide-quote">
+<p>Propositional Logic is a simple way of representing facts using symbols that can be either true or false.</p>
+<p>Example: R = It is raining, W = The ground is wet.  R ∧ W ; R ⇒ W ; ¬R</p>
+</blockquote>
+<div class="explain">
+<p>قبل FOL لازم نفتكر إحنا جايين منين. الـ propositional logic أبسط لغة منطق: كل fact ليها رمز، والرمز ده إما true أو false، مفيش &quot;يمكن&quot; ومفيش &quot;تقريباً&quot;.</p>
+<p>بعد ما ندي الرموز، بنكوّن جمل أكبر بالـ connectives: ∧ (and)، ∨ (or)، ¬ (not)، ⇒ (implies)، ⇔ (iff). الجملة الكبيرة معناها بيتحدد من معاني أجزاها.</p>
+<p>R ∧ W      R ⇒ W      ¬R</p>
+</div>
+<div class="example"><p>مثال من عندي: خلّي S معناها &quot;سارة ذاكرت&quot; وP معناها &quot;سارة نجحت&quot;. يبقى S ⇒ P معناها &quot;لو سارة ذاكرت يبقى نجحت&quot;، وS ∧ ¬P معناها &quot;ذاكرت وما نجحتش&quot; – ودي جملة بتقول إن حاجة غلط حصلت. لاحظ إن كل رمز هنا fact كاملة، ومفيش أي كلام عن &quot;سارة&quot; كأنها object ليه صفات.</p></div>
+<p class="slide-ref">السلايد ٤ من ٢٧</p>
+<h3>مميزات الـ propositional logic (١ و٢)</h3>
+<blockquote class="slide-quote">
+<p>1. Propositional logic is declarative: each symbol or sentence represents a fact that can be true or false.</p>
+<p>2. Propositional logic allows partial, disjunctive, or negated information.</p>
+</blockquote>
+<div class="explain">
+<p>الميزة الأولى: declarative. يعني الجملة بتقول حقيقة، مش أمر ولا سؤال. R ⇒ W بتقول &quot;لو بتمطر يبقى الأرض مبلولة&quot;، ودي حقيقة نقدر نحكم عليها true أو false.</p>
+<p>الميزة التانية: تقدر تقول معلومة ناقصة أو &quot;أو&quot; أو نفي. مش لازم تعرف كل حاجة بالظبط. R ∨ C معناها &quot;بتمطر أو في سحاب، وأنا مش متأكد أنهي فيهم&quot;. وده مهم جداً في الواقع لأن الروبوت غالباً مش شايف كل حاجة.</p>
+</div>
+<div class="example"><p>مثال: لو علي وسارة واحد منهم بس ذاكر، أنا مش عارف مين، أكتب: Study(Ali) ∨ Study(Sara). ولو عايز أقول إن الدنيا مش بتمطر: ¬R. الجمل دي كلها ليها معنى واضح بدون ما أعرف الحقيقة الكاملة.</p></div>
+<p class="slide-ref">السلايد ٥ من ٢٧</p>
+<h3>مميزات الـ propositional logic (٣ و٤)</h3>
+<blockquote class="slide-quote">
+<p>3. Propositional logic is compositional: the meaning of a big sentence depends on the meaning of its parts.</p>
+<p>4. Meaning in propositional logic is context-independent: the meaning of each symbol is fixed and does not change with context.</p>
+</blockquote>
+<div class="explain">
+<p>الميزة التالتة: compositional. معنى الجملة الكبيرة مبني على معنى أجزاها بالحرف، مفيش معنى مستخبي. لو B1,1 معناها &quot;في هواء في المربع (١،١)&quot; وP1,2 معناها &quot;في حفرة في المربع (١،٢)&quot;، يبقى B1,1 ∧ P1,2 معناها بالظبط الاتنين مع بعض. مفيش تأويل.</p>
+<p>الميزة الرابعة: الرمز معناه ثابت مهما كان السياق. R معناها &quot;بتمطر&quot; في أي مكان وفي أي وقت وفي أي جملة. وده عكس اللغة العادية: جملة &quot;الدنيا ساقعة هنا&quot; معناها بيتغير حسب مين بيتكلم وفين.</p>
+</div>
+<div class="example"><p>مثال من مادة تانية: في الـ wumpus world الرمز B1,1 معناه دايماً &quot;في breeze في المربع (١،١)&quot;. لو لقيته في جملة تانية، نفس المعنى بالظبط. وده اللي بيخلّي الكمبيوتر يقدر يستنتج من غير لبس.</p></div>
+<p class="slide-ref">السلايد ٦ من ٢٧</p>
+<h3>عيب الـ propositional logic: تعبيرها محدود</h3>
+<blockquote class="slide-quote">
+<p>5. Propositional logic has limited expressive power: it cannot easily describe relationships, quantities, or rules involving objects.</p>
+<p>You cannot say &quot;Pits cause breezes in nearby squares&quot; in one short formula.</p>
+</blockquote>
+<div class="explain">
+<p>ده أهم سلايد في المقدمة، وهو السبب الحقيقي ورا FOL. الـ propositional logic مش عارفة تتكلم عن objects ولا عن علاقة بينهم ولا عن كمية زي &quot;كل&quot; و&quot;في واحد&quot;.</p>
+<p>عشان تقول &quot;الحفر بتعمل breeze في المربعات اللي جنبها&quot; لازم تكتب جملة لكل مربع في الخريطة، ومعناها بيتكرر. لو الخريطة ٤×٤ هتكتب ١٦ جملة، ولو ١٠٠×١٠٠ هتكتب ١٠ آلاف. الجملة العامة نفسها مش موجودة في اللغة.</p>
+<p>الحل: FOL بتديك variables وquantifiers، فتكتب القاعدة مرة واحدة وتشتغل على أي خريطة.</p>
+</div>
+<pre><code>P1,1 → B1,2
+P1,2 → (B1,1 ∧ B1,3)
+P2,2 → (B1,2 ∧ B2,3 ∧ B3,2)
+...</code></pre>
+<div class="example"><p>مثال من عندي: عايز أقول &quot;كل طالب عنده ID&quot;. في propositional logic: HasID(Ali) ∧ HasID(Sara) ∧ HasID(Omar) ∧ ... لحد ما تزهق. في FOL: ∀x Student(x) ⇒ HasID(x). جملة واحدة، وبتشتغل على أي عدد طلبة.</p></div>
+<p class="slide-ref">السلايد ٧ من ٢٧</p>
+<h3>إيه هو الـ First-order logic؟</h3>
+<blockquote class="slide-quote">
+<p>Every student likes programming (you would have to write one statement for each student in propositional logic).</p>
+<p>Whereas propositional logic assumes the world contains facts, first-order logic (like natural language) assumes the world contains:</p>
+<p>Objects: people, houses, numbers, theories, colors, baseball games, wars, centuries ...</p>
+<p>Relations: red, round, brother of, bigger than, inside, part of, has color, occurred after, owns ...</p>
+<p>Functions: father of, best friend, third inning of, one more than, end of ...</p>
+</blockquote>
+<div class="explain">
+<p>هنا قلب الشابتر. FOL زي اللغة العادية بالظبط: الدنيا فيها حاجات، والحاجات دي بينها علاقات، وفي دالات بترجع حاجات.</p>
+<p>Objects: أي حاجة تقدر تشاور عليها – علي، البيت، الرقم ٧، الحرب العالمية التانية. Relations: صفات أو علاقات بين حاجتين أو أكتر – أحمر، أكبر من، أخو، جوّه، حصل بعد. Functions: بترجع object واحد لكل input – أبو فلان، أحسن صاحب لفلان، الرقم اللي بعده.</p>
+<p>الفرق العملي: predicate بيرجّع true أو false، function بترجع object. Brother(x,y) بتسأل سؤال، FatherOf(x) بترجع شخص. لو خلطت بينهم، الجملة تبقى غلط في الـ syntax.</p>
+</div>
+<div class="example"><p>مثال: &quot;أبو علي اسمه أحمد&quot;. هنا FatherOf(Ali) function بترجع object، واسمه Ahmed constant، فبنكتب FatherOf(Ali) = Ahmed. لو كتبناها FatherOf(Ali, Ahmed) كنا حولناها predicate، وده مقبول كتسمية بديلة بس لازم تختار واحدة وتلتزم بيها.</p></div>
+<p class="slide-ref">السلايد ٨ من ٢٧</p>
+<h3>الـ Logics في العموم: التزام كل لغة إيه؟</h3>
+<blockquote class="slide-quote">
+<p>Each logic has an ontological commitment (what the world contains) and an epistemological commitment (what we can know).</p>
+<p>Propositional logic: facts only. First-order logic: facts, objects, and relations. Temporal logic: also time. Probability: degree of belief.</p>
+</blockquote>
+<div class="explain">
+<p>السلايد دي بتقارن لغات المنطق على محورين. الأول ontological commitment: اللغة دي بتفترض إن الدنيا فيها إيه؟ التاني epistemological commitment: اللغة دي بتسمحلك تعرف إيه؟ (true/false بس، ولا true/false/unknown، ولا نسبة احتمال؟)</p>
+<p>Propositional logic: الدنيا facts بس، وكل fact إما true أو false أو مش عارف. FOL: objects وrelations كمان. Temporal logic: بتضيف الزمن، فالجملة ممكن تبقى true في وقت وfalse في وقت تاني. Probability: بتدي كل حاجة نسبة احتمال.</p>
+</div>
+<table>
+<tr><th>اللغة</th><th>بتفترض إيه في الدنيا</th><th>بتعرف إيه</th></tr>
+<tr><td>Propositional Logic</td><td>Facts بس</td><td>كل fact: true أو false أو unknown</td></tr>
+<tr><td>First-Order Logic</td><td>Facts و objects و relations</td><td>نفس الحاجة</td></tr>
+<tr><td>Temporal Logic</td><td>+ الزمن</td><td>صح أو غلط حسب الوقت</td></tr>
+<tr><td>Probability</td><td>Facts</td><td>درجة الاعتقاد (احتمال)</td></tr>
+</table>
+<div class="example"><p>مثال يوضح الفرق: &quot;لو بتمطر، الأرض بتبقى مبلولة&quot; في PL: Rain ⇒ WetGround. في FOL: ∀x (Rain(x) ⇒ Wet(x)) لو عايزين نتكلم عن كل يوم. في Temporal: WillRain ⇒ Eventually(WetGround). في Probability: P(Rain) = 0.7 يعني في ٧٠٪ احتمال.</p></div>
+<p class="slide-ref">السلايد ٩ من ٢٧</p>
+<h3>الـ Syntax بتاع FOL: العناصر الأساسية</h3>
+<blockquote class="slide-quote">
+<p>Constants: KingJohn, 2, UCB ...</p>
+<p>Predicates: describe a property of an object or a relationship between objects. Brother, &gt; ...</p>
+<p>Functions: Sqrt, LeftLegOf ...</p>
+<p>Variables: x, y, a, b ...</p>
+<p>Connectives: ∧ ∨ ¬ ⇒ ⇔</p>
+<p>Equality: =</p>
+<p>Quantifiers: for all ∀, there exists ∃</p>
+</blockquote>
+<div class="explain">
+<p>دي الحروف الأبجدية بتاعتنا، ولازم تحفظها لأن أي جملة في اللاب هتتكتب بيها. Constants: أسماء حاجات معينة. Predicates: بتوصف صفة لحاجة أو علاقة بين حاجتين، وبترجع true/false. Functions: بترجع object. Variables: متغيرات بنحط عليها الـ quantifiers. Connectives: نفس بتوع PL. Equality: تساوي. Quantifiers: ∀ لكل، ∃ فيه على الأقل واحد.</p>
+<p>قاعدة صغيرة تحمي من ٩٠٪ من الغلط: Predicate جواها أقواس وبترجع true/false، وFunction برضه جواها أقواس بس بترجع object. الاتنين شكلهم واحد في الكتابة، والفرق بيبان من المعنى ومن مكانهم في الجملة.</p>
+</div>
+<div class="example"><p>مثال: الجملة Parent(Ahmed, Mona). هنا Ahmed وMona constants، وParent predicate من مكانين (binary predicate)، ومعناها &quot;أحمد والد منى&quot;. لو كتبنا FatherOf(Ahmed) = Ali، هنا FatherOf function بترجع شخص، والجملة بتقول &quot;أبو أحمد هو علي&quot;.</p></div>
+<p class="slide-ref">السلايد ١٠ من ٢٧</p>
+<h3>الـ Atomic sentences والـ Terms</h3>
+<blockquote class="slide-quote">
+<p>Atomic sentence = predicate(term1, ..., termn)  or  term1 = term2</p>
+<p>E.g. Brother(King John, Richard The Lionheart) means &quot;King John is the brother of Richard the Lionheart.&quot;</p>
+<p>Age(KingJohn) = 45 means &quot;King John&#x27;s age is 45.&quot;</p>
+<p>Term = function(term1, ..., termn)  or  constant  or  variable</p>
+<p>&gt;(Length(LeftLegOf(Richard)), Length(LeftLegOf(KingJohn)))</p>
+</blockquote>
+<div class="explain">
+<p>الـ atomic sentence هي أصغر جملة ليها معنى، وفيها شكلين بس: predicate جواها terms، أو term = term. أي جملة كبيرة بعد كده مبنية من دول بالـ connectives.</p>
+<p>الـ term نفسه ممكن يكون constant (زي KingJohn)، أو variable (زي x)، أو function جواها terms (زي LeftLegOf(Richard)). يعني الـ function بتخبّي جواها object، والجملة بتتكلم عن الـ object الناتج.</p>
+<p>المثال التاني في السلايد شكله مخيف بس هو بسيط: الجملة بتقارن طول رجل ريتشارد الشمال بطول رجل الملك جون الشمال. الـ Predicate هو علامة &gt;، واللي جواها termين، وكل term فيه function جواها constant.</p>
+</div>
+<div class="example"><p>مثال من عندي: Height(FatherOf(Sara)) &gt; Height(Sara) معناها &quot;طول أبو سارة أكبر من طول سارة&quot;. لاحظ الترتيب: FatherOf function جوّه Height function، والـ &gt; predicate برّه خالص وبتقارن رقمين وبترجع true أو false.</p></div>
+<p class="slide-ref">السلايد ١١ من ٢٧</p>
+<h3>الـ Complex sentences: بنكوّن جمل أكبر</h3>
+<blockquote class="slide-quote">
+<p>Complex sentences are made from atomic sentences using connectives: ¬S, S1 ∧ S2, S1 ∨ S2, S1 ⇒ S2, S1 ⇔ S2</p>
+<p>Sibling(KingJohn, Richard) ⇒ Sibling(Richard, KingJohn)</p>
+<p>&gt;(1,2) ∨ ≤(1,2)   – 1 is greater than 2 OR 1 is less than or equal to 2</p>
+<p>&gt;(1,2) ∧ ¬&gt;(1,2)  – 1 is greater than 2 AND 1 is NOT greater than 2</p>
+</blockquote>
+<div class="explain">
+<p>الـ connectives هي نفسها اللي في propositional logic، الفرق إن اللي جواها atomic sentences من FOL. وبكده نقدر نبني أي جملة معقدة.</p>
+<p>خد بالك من الفرق بين الـ syntax والـ truth: &gt;(1,2) ∧ ¬&gt;(1,2) جملة مكتوبة صح ١٠٠٪، بس هي دايماً false لأنها بتقول حاجة ونفيها في نفس الوقت. الكتابة الصح مش معناها إن الجملة true.</p>
+<p>و&gt;(1,2) ∨ ≤(1,2) دايماً true، لأن أي رقم لازم يبقى إما أكبر من ٢ أو أصغر/يساوي ٢. دي اسمها tautology.</p>
+</div>
+<div class="example"><p>مثال: لو عايز أقول &quot;علي أخو سارة بس مش أبوها&quot; أكتب: Sibling(Ali, Sara) ∧ ¬Parent(Ali, Sara). الاتنين atomic sentences، وربطتهم بـ ∧ و¬.</p></div>
+<p class="slide-ref">السلايد ١٢ من ٢٧</p>
+<h3>إمتى الجملة تبقى true؟ (Truth in FOL)</h3>
+<blockquote class="slide-quote">
+<p>Sentences are true with respect to a model and an interpretation.</p>
+<p>Model contains at least one object (domain elements) and relations among them.</p>
+<p>Interpretation specifies referents for: constant symbols → objects, predicate symbols → relations, function symbols → functional relations.</p>
+<p>An atomic sentence predicate(term1, ..., termn) is true iff the objects referred to by the terms are in the relation referred to by the predicate.</p>
+</blockquote>
+<div class="explain">
+<p>ده أهم فرق بين FOL وPL، وكتير بيتلخبط فيه. في FOL مفيش جملة true لوحدها في الهوا. لازم يكون عندك model: مجموعة objects، وعلاقات بينهم. وبعدين interpretation: قاموس بيقول كل رمز في لغتك بيشاور على إيه في الموديل ده.</p>
+<p>يعني الثلاثة دول: اللغة (الرموز)، والموديل (الدنيا)، والـ interpretation (الترجمة بينهم). الجملة تبقى true لو العلاقة اللي بتقولها موجودة فعلاً في الموديل بعد الترجمة.</p>
+<p>ملحوظة مهمة للامتحان: نفس الجملة ممكن تبقى true في موديل وfalse في موديل تاني. عشان كده بنقول &quot;satisfiable&quot; و&quot;valid&quot; مش &quot;true&quot; و&quot;false&quot; على طول.</p>
+</div>
+<div class="example"><p>مثال: خد الموديل اللي فيه شخصين: علي وسارة، والعلاقة الوحيدة إن علي أخو سارة. لو الـ interpretation قال Ali → علي، Sara → سارة، Brother → علاقة الأخوة، يبقى Brother(Ali, Sara) true، وBrother(Sara, Ali) false في الموديل ده. نفس الجملة، موديل مختلف، نتيجة مختلفة.</p></div>
+<p class="slide-ref">السلايد ١٣ من ٢٧</p>
+<h3>موديل مثال للـ FOL (الرسمة)</h3>
+<blockquote class="slide-quote">
+<p>The model shows: two persons, a crown, a brother relation between them, each with a left leg, and the crown is on head of one of them.</p>
+</blockquote>
+<div class="explain">
+<p>السلايد دي رسمة بس، بس هي اللي بتخلّي فكرة الـ model تنزل من دماغك على الورق. في الرسمة: شخصين (ودول الـ objects)، وتاج، وعلاقة brother بين الشخصين، ورجل شمال لكل واحد، والتاج on head لواحد منهم.</p>
+<p>المهم هنا: العلاقات نفسها جزء من الموديل، مش جزء من الجملة. الجملة Brother(x,y) ملهاش معنى لوحدها؛ لما الـ interpretation تربطها بعلاقة الأخوة الحقيقية، ساعتها بس تبقى ليها قيمة true/false.</p>
+<p>الـ functions كمان: LeftLegOf شخص بترجع الـ object اللي هو رجله الشمال، والـ Length بترجع رقم. فالجملة بتقارن أرقام، مش صور.</p>
+</div>
+<div class="example"><p>مثال من عندي: تخيل موديل صغير: objects = {Ahmed, Mona, Cairo}. Relations: Parent(Ahmed, Mona), Lives(Mona, Cairo). ساعتها Parent(Ahmed, Mona) true، وLives(Ahmed, Cairo) false في الموديل ده. والجملة ∃x Lives(x, Cairo) true لأن منى عايشة في القاهرة.</p></div>
+<p class="slide-ref">السلايد ١٤ من ٢٧</p>
+<h3>مثال على الـ Truth</h3>
+<blockquote class="slide-quote">
+<p>Consider the interpretation in which Richard → Richard the Lionheart, John → the evil King John, Brother → the brotherhood relation.</p>
+<p>Under this interpretation, Brother(Richard, John) is true just in case Richard the Lionheart and the evil King John are in the brotherhood relation in the model.</p>
+</blockquote>
+<div class="explain">
+<p>السلايد دي بتعيد نفس الفكرة بمثال تاريخي. الـ interpretation بتقول: الرمز Richard بيشاور على ريتشارد قلب الأسد، والرمز John على الملك جون الشرير، والـ predicate Brother على علاقة الأخوة الحقيقية بين الناس.</p>
+<p>بعد الترجمة دي، الجملة Brother(Richard, John) تبقى true لو الشخصين الحقيقيين دول كانوا فعلاً إخوات في الموديل. مفيش أي حاجة تانية مطلوبة: مش محتاجين نعرف تاريخ ولا نية، بس العلاقة موجودة ولا لأ.</p>
+<p>نفس الفكرة اللي هتستخدمها في اللاب: أول حاجة بتحدد الـ vocabulary (constants وpredicates)، وتاني حاجة بتحدد الموديل اللي بتتكلم عنه.</p>
+</div>
+<div class="example"><p>مثال: خد الـ interpretation: Ahmed → أحمد، Mona → منى، Sibling → علاقة الأخوة. لو في الدنيا الحقيقية أحمد ومنى إخوات، يبقى Sibling(Ahmed, Mona) true، ولو مش إخوات يبقى false. الجملة نفسها ما اتغيرتش، اللي اتغير الموديل.</p></div>
+<p class="slide-ref">السلايد ١٥ من ٢٧</p>
+<h3>موديلات FOL كتير جداً (Lots!)</h3>
+<blockquote class="slide-quote">
+<p>Entailment in propositional logic can be computed by enumerating models.</p>
+<p>We can enumerate the FOL models for a given KB vocabulary: for each number of domain elements n from 1 to ∞, for each k-ary predicate P, for each possible k-ary relation on n objects, for each constant symbol C, for each choice of referent for C from n objects ...</p>
+<p>Computing entailment by enumerating FOL models is not easy!</p>
+</blockquote>
+<div class="explain">
+<p>في propositional logic كان ممكن نتأكد إن جملة بتتبع من الـ KB عن طريق إننا نجرّب كل الموديلات (كل توزيع true/false على الرموز). في FOL الحكاية بتتفجر: عدد الـ objects مش محدد، والعلاقات كتير، فعدد الموديلات لا نهائي.</p>
+<p>الـ pseudo-code في السلايد بيقول: لكل عدد objects من ١ للانهاية، ولكل predicate ولكل علاقة ممكنة، ولكل constant ولكل اختيار لمعناه... وده بلا نهاية. عشان كده الكتاب بيقول بالحرف: computing entailment by enumerating FOL models is not easy.</p>
+<p>الخلاصة اللي محتاجها: في FOL مش بنعمل entailment بالعد. بنستخدم inference rules وquantifier rules (universal instantiation، existential instantiation، resolution). الشابتر ده مش بيدخل في التفاصيل دي، بس لازم تعرف إن العد مش حل.</p>
+</div>
+<pre><code>For each number of domain elements n from 1 to infinity
+  For each k-ary predicate P in the vocabulary
+    For each possible k-ary relation on n objects
+      For each constant symbol C in the vocabulary
+        For each choice of referent for C from n objects ...</code></pre>
+<div class="example"><p>مثال يوضح حجم المشكلة: لو الدنيا فيها object واحد بس وpredicate واحد من مكان واحد، عندك ٢ علاقة ممكنة. لو ٣ objects، بقى عندك ٢^٣ = ٨ علاقات. لو ١٠ objects، ١٠٢٤ علاقة. وعدد الـ objects نفسه مفتوح، فالمجموع لا نهائي.</p></div>
+<p class="slide-ref">السلايد ١٦ من ٢٧</p>
+<h3>الـ Universal quantification (∀)</h3>
+<blockquote class="slide-quote">
+<p>∀ &lt;variables&gt; &lt;sentence&gt;</p>
+<p>Everyone at Berkeley is smart:  ∀ x At(x, Berkeley) ⇒ Smart(x)</p>
+<p>∀ x P is true in a model m iff P is true with x being each possible object in the model.</p>
+<p>Roughly speaking, equivalent to the conjunction of instantiations of P.</p>
+</blockquote>
+<div class="explain">
+<p>∀ معناها &quot;لكل&quot;. الجملة ∀x At(x, Berkeley) ⇒ Smart(x) بتتقرأ: لكل x، لو x في بيركلي، يبقى x ذكي. والقيمة بتاعتها true لو الجملة الداخلية true لكل object في الموديل من غير استثناء.</p>
+<p>الـ ∀ شبه AND كبيرة على كل الـ objects: الجملة بتتحقق لكل واحد لوحده وبعدين نضربهم في بعض. عشان كده لو في object واحد بس الجملة الداخلية false عنده، الـ ∀ كلها تبقى false.</p>
+<p>أهم حاجة: الـ connective الرئيسي مع ∀ هو ⇒ مش ∧. ليه؟ لأننا عايزين نتكلم عن اللي عندهم الصفة بس، مش عن كل حاجة في الدنيا. جملة &quot;كل الناس اللي في بيركلي أذكياء&quot; مش بتقول حاجة عن اللي مش في بيركلي.</p>
+<p>∀x At(x, Berkeley) ⇒ Smart(x)</p>
+</div>
+<div class="example"><p>مثال من عندي: &quot;كل طالب في الكلية مسجل في مادة على الأقل&quot;. لو كتبناها ∀x Student(x) ⇒ ∃y Course(y) ∧ Enrolled(x, y)، أي حد مش طالب مش داخل في الحكم، وده الصح. لو كتبناها بـ ∧ هيبقى معناها إن كل حاجة في الدنيا طالب، وده غلط.</p></div>
+<p class="slide-ref">السلايد ١٧ من ٢٧</p>
+<h3>الغلطة الشهيرة: ∧ مع ∀</h3>
+<blockquote class="slide-quote">
+<p>Common mistake: using ∧ as the main connective with ∀:</p>
+<p>∀ x At(x, Berkeley) ∧ Smart(x)</p>
+<p>means &quot;Everyone is at Berkeley and everyone is smart&quot;</p>
+</blockquote>
+<div class="explain">
+<p>دي أشهر غلطة في الشابتر وكثير من الطلبة بيقع فيها في الامتحان. ∀x At(x, Berkeley) ∧ Smart(x) معناها حاجة تانية خالص: &quot;كل واحد في الدنيا في بيركلي، وكل واحد في الدنيا ذكي&quot;.</p>
+<p>ليه؟ لأن ∧ بتطلب الشرطين لكل x، مش بتحط شرط. الـ ⇒ هي اللي بتعمل الشرط: لو الشرط الأول اتحقق يبقى التاني لازم يتحقق، ولو اتحققش يبقى الجملة true أوتوماتيك (vacuously true).</p>
+<p>القاعدة اللي تحفظها: مع ∀ استخدم ⇒، ومع ∃ استخدم ∧. ولو حصل العكس، الجملة تبقى ليها معنى تاني، مش مجرد شكل مختلف.</p>
+</div>
+<div class="example"><p>مثال: &quot;كل الطلبة المجتهدين بينجحوا&quot; = ∀x Hardworking(x) ⇒ Pass(x). لو كتبتها ∀x Hardworking(x) ∧ Pass(x) يبقى بتقول &quot;كل الناس في الدنيا مجتهدين وكلهم بينجحوا&quot; – وده كلام مش صحيح عن الدنيا، ومعناه اتغير.</p></div>
+<p class="slide-ref">السلايد ١٨ من ٢٧</p>
+<h3>الـ Existential quantification (∃)</h3>
+<blockquote class="slide-quote">
+<p>∃ &lt;variables&gt; &lt;sentence&gt;</p>
+<p>Someone at Stanford is smart:  ∃ x At(x, Stanford) ∧ Smart(x)</p>
+<p>∃ x P is true in a model m iff P is true with x being some possible object in the model.</p>
+<p>Roughly speaking, equivalent to the disjunction of instantiations of P.</p>
+</blockquote>
+<div class="explain">
+<p>∃ معناها &quot;فيه واحد على الأقل&quot;. الجملة ∃x At(x, Stanford) ∧ Smart(x) معناها: فيه object واحد على الأقل، هو في ستانفورد وهو ذكي. مش مهم مين، المهم موجود.</p>
+<p>الـ ∃ شبه OR كبيرة على كل الـ objects: لو object واحد بس بيحقق الجملة، الجملة كلها true. عشان كده مع ∃ بنستخدم ∧ كـ connective رئيسي، لأننا عايزين الاتنين مع بعض في نفس الشخص: موجود في ستانفورد AND ذكي.</p>
+<p>لو عايز تقول &quot;فيه واحد بس&quot; (exactly one) مش كفاية ∃، لأن ∃ معناها &quot;واحد أو أكتر&quot;. لازم تضيف جزء بيقول إن أي واحد تاني بيحقق الشرط يبقى هو نفسه. السلايد بتاعة الـ equality هتوضح ده.</p>
+<p>∃x At(x, Stanford) ∧ Smart(x)</p>
+</div>
+<div class="example"><p>مثال من عندي: &quot;فيه طالب خد A في المادة&quot;. بتكتب: ∃x Student(x) ∧ Got(x, A). لو كتبتها ∀x Student(x) ∧ Got(x, A) يبقى معناها كل الطلبة خدوا A، وده كلام تاني خالص.</p></div>
+<p class="slide-ref">السلايد ١٩ من ٢٧</p>
+<h3>الغلطة التانية: ⇒ مع ∃</h3>
+<blockquote class="slide-quote">
+<p>Common mistake: using ⇒ as the main connective with ∃:</p>
+<p>∃ x At(x, Stanford) ⇒ Smart(x)</p>
+<p>is true if there is anyone who is not at Stanford!</p>
+</blockquote>
+<div class="explain">
+<p>الغلطة دي ألطف شكلاً وأخطر في المعنى. ∃x At(x, Stanford) ⇒ Smart(x) معناها: فيه x، لو كان في ستانفورد يبقى ذكي. جملة زي دي بتتحقق بمجرد إن فيه شخص واحد مش في ستانفورد!</p>
+<p>ليه؟ لأن A ⇒ B بتبقى true لما A تبقى false. فأي واحد في الدنيا مش في ستانفورد بيخلي الشرط يتحقق، فالجملة true وهو مش المقصود خالص. النتيجة: جملة عديمة الفايدة.</p>
+<p>القاعدة النهائية: مع ∀ استخدم ⇒، ومع ∃ استخدم ∧. جرّب الجملتين على موديل صغير وهتقتنع بنفسك، مش محتاجة حفظ أعمى.</p>
+</div>
+<div class="example"><p>مثال: عايز أقول &quot;فيه حد في القاهرة ذكي&quot;: ∃x Lives(x, Cairo) ∧ Smart(x). لو كتبتها بـ ⇒: ∃x Lives(x, Cairo) ⇒ Smart(x)، تبقى الجملة true لمجرد إن فيه واحد في أسوان (لأنه مش في القاهرة فـ الشرط اتحقق)، حتى لو مفيش حد ذكي في القاهرة خالص.</p></div>
+<p class="slide-ref">السلايد ٢٠ من ٢٧</p>
+<h3>خصائص الـ quantifiers</h3>
+<blockquote class="slide-quote">
+<p>∀x ∀y is the same as ∀y ∀x</p>
+<p>∃x ∃y is the same as ∃y ∃x</p>
+<p>∃x ∀y is NOT the same as ∀y ∃x</p>
+<p>∃x ∀y Loves(x,y): &quot;There is a person who loves everyone in the world&quot;</p>
+<p>∀y ∃x Loves(x,y): &quot;Everyone in the world is loved by at least one person&quot;</p>
+<p>Quantifier duality: ∀x Likes(x, IceCream) ≡ ¬∃x ¬Likes(x, IceCream)</p>
+</blockquote>
+<div class="explain">
+<p>قاعدتين بسيطتين وبعدين واحدة خطيرة. البسيطة: لو نفس النوع متكرر، الترتيب مش مهم. ∀∀ الاتنين مش بيغير حاجة، وكذلك ∃∃. المنطق واضح: &quot;لكل واحد ولكل واحد&quot; = &quot;لكل واحد ولكل واحد&quot; بأي ترتيب.</p>
+<p>الخطيرة: لما الأنواع تختلف، الترتيب بيفرق جداً. ∃x ∀y Loves(x,y) معناها فيه شخص واحد بيحب كل الناس في الدنيا. ∀y ∃x Loves(x,y) معناها كل شخص في الدنيا فيه حد بيحبه (ممكن يكون شخص مختلف لكل واحد). الأولى أقوى بكتير وممكن تكون false وهي التانية true.</p>
+<p>والـ duality: ∀ و∃ بينهم علاقة نفي. ∀x Likes(x, IceCream) نفس معنى ¬∃x ¬Likes(x, IceCream): &quot;كل الناس بيحبوا الآيس كريم&quot; = &quot;مفيش حد مش بيحب الآيس كريم&quot;. وكمان ∃x Likes(x, Broccoli) = ¬∀x ¬Likes(x, Broccoli).</p>
+<p>∃x ∀y Loves(x, y)   ≠   ∀y ∃x Loves(x, y)</p>
+<p>∀x Likes(x, IceCream)  ≡  ¬∃x ¬Likes(x, IceCream)</p>
+</div>
+<div class="example"><p>مثال يوضح الفرق: خد الموديل اللي فيه علي وسارة، وعلي بيحب سارة، وسارة بتحب علي. هنا ∀y ∃x Loves(x,y) true (كل واحد فيه حد بيحبه). لكن ∃x ∀y Loves(x,y) false (مفيش واحد بيحب التاني والتاني كمان). فالترتيب فرق في النتيجة.</p></div>
+<p class="slide-ref">السلايد ٢١ من ٢٧</p>
+<h3>Fun with sentences (١): الأخوات إخوات</h3>
+<blockquote class="slide-quote">
+<p>Brothers are siblings.</p>
+</blockquote>
+<div class="explain">
+<p>من هنا لآخر الشابتر، الكتاب بيعمل تمرين متدرج: كل سلايد بتضيف جملة إنجليزية، وإحنا بنترجمها. السلايد دي فيها جملة واحدة بس: &quot;Brothers are siblings&quot; يعني &quot;الأخوات إخوات&quot;.</p>
+<p>أول خطوة في أي ترجمة: نحدد الـ vocabulary. عندنا predicate واحد بس محتاجينه هنا: Brother(x,y) وSibling(x,y)، والاتنين من مكانين (binary) لأن الأخوة بين شخصين.</p>
+<p>تاني خطوة: الجملة عامة (كل الإخوات)، يبقى محتاجين ∀. وتالت خطوة: الـ connective الرئيسي مع ∀ هو ⇒. الجملة النهائية بتطلع في السلايد اللي بعدها، بس جرّب تكتبها بنفسك الأول.</p>
+</div>
+<div class="example"><p>جرّب بنفسك قبل ما تشوف الحل: &quot;كل أخ هو أخ&quot; – لو خلطت بين ∧ و⇒ هتطلع جملة معناها إن كل الناس في الدنيا إخوات، وده غلط. الإجابة: ∀x ∀y Brother(x,y) ⇒ Sibling(x,y).</p></div>
+<p class="slide-ref">السلايد ٢٢ من ٢٧</p>
+<h3>Fun with sentences (٢): الأخوة علاقة متماثلة</h3>
+<blockquote class="slide-quote">
+<p>∀x, y Brother(x, y) ⇒ Sibling(x, y).</p>
+<p>&quot;Sibling&quot; is symmetric:  ∀x, y Sibling(x, y) ⇔ Sibling(y, x).</p>
+</blockquote>
+<div class="explain">
+<p>السلايد دي بتضيف جملة تانية: &quot;الأخوة علاقة متماثلة&quot; يعني لو x أخو y يبقى y أخو x. هنا بنستخدم ⇔ مش ⇒، لأن الجملة بتقول إن الاتجاهين صح دايماً: العلاقة متماثلة في الاتجاهين.</p>
+<p>الفرق بين ⇒ و⇔ في الترجمة: ⇒ بتقول اتجاه واحد (لو كذا يبقى كذا)، و⇔ بتقول إن الاتنين نفس الحاجة (كذا لو وفقط لو كذا). كلمة &quot;symmetric&quot; أو &quot;iff&quot; أو &quot;بالتبادل&quot; كلها إشارة لـ ⇔.</p>
+<p>لاحظ إن الاتنين متغيرين بنفس الـ ∀: ∀x,y معناها لكل زوج ممكن من الأشخاص. مفيش داعي تكتب ∀x ∀y لأن الكتاب بيختصرها في سطر واحد.</p>
+</div>
+<div class="example"><p>مثال: العلاقة Parent مش متماثلة. لو كتبتها ∀x,y Parent(x,y) ⇔ Parent(y,x) هتكون جملة false في أي موديل فيه أب وابنه، لأن الاتجاه التاني مش صح. عشان كده بنختار ⇔ بس لما العلاقة فعلاً متماثلة.</p></div>
+<p class="slide-ref">السلايد ٢٣ من ٢٧</p>
+<h3>Fun with sentences (٣): الأم هي الوالد الأنثى</h3>
+<blockquote class="slide-quote">
+<p>One&#x27;s mother is one&#x27;s female parent:  ∀x, y Mother(x, y) ⇔ (Female(x) ∧ Parent(x, y)).</p>
+<p>A first cousin is a child of a parent&#x27;s sibling.</p>
+</blockquote>
+<div class="explain">
+<p>الجملة التالتة: &quot;الأم هي الوالدة الأنثى&quot;. ترجمتها ∀x,y Mother(x,y) ⇔ (Female(x) ∧ Parent(x,y)). معناها: x أم لـ y لو وفقط لو x أنثى وx والد لـ y. الاتنين لازم يتحققوا مع بعض، وعشان كده استخدمنا ∧ جوه القوس.</p>
+<p>استخدمنا ⇔ لأن الجملة تعريف: الأم هي بالظبط الوالدة الأنثى، مش مجرد إن كل أم والدة أنثى. التعريفات في المنطق بتترجم بـ ⇔.</p>
+<p>السلايد كمان بتبدأ الجملة الرابعة: &quot;ابن العم هو ابن أخو/أخت أبوك&quot; (child of a parent&#x27;s sibling). دي محتاجة متغيرين زيادة، والجملة كاملة في السلايد اللي بعدها.</p>
+</div>
+<div class="example"><p>مثال: نفس النمط للتعريف: &quot;الأب هو الوالد الذكر&quot; = ∀x,y Father(x,y) ⇔ (Male(x) ∧ Parent(x,y)). و&quot;الجد هو والد أحد الوالدين&quot; = ∀x,y Grandparent(x,y) ⇔ ∃z Parent(x,z) ∧ Parent(z,y).</p></div>
+<p class="slide-ref">السلايد ٢٤ من ٢٧</p>
+<h3>Fun with sentences (٤): ابن العم (الفكرة)</h3>
+<blockquote class="slide-quote">
+<p>A first cousin is a child of a parent&#x27;s sibling.</p>
+<p>The sentence needs: two extra variables (the parent and the parent&#x27;s sibling) and an existential quantifier, because the parent and the aunt/uncle are not named.</p>
+</blockquote>
+<div class="explain">
+<p>الجملة دي أصعب واحدة في الشابتر، ومحتملة تيجي في الامتحان. الفكرة: x وy أولاد عم. يعني فيه شخص p هو والد x، وفيه شخص ps هو أخو p، وps والد y.</p>
+<p>عشان كده محتاجين متغيرين زيادة (p وps) و∃، لأننا مش عارفين مين الأب ولا مين العم – إحنا بس بنقول إن فيه واحد. ولازم ∧ بين الأجزاء التلاتة، لأن التلاتة لازم يتحققوا مع بعض لنفس الأشخاص.</p>
+<p>تحذير مهم: لو كتبت Parent(p,x) ⇒ Sibling(ps,p) يبقى المعنى خرب، لأنك بتقول &quot;لو p والد x يبقى ps أخو p&quot; وده مش المطلوب. هنا الـ ∧ هي الصح لأننا بنوصف مجموعة شروط موجودة مع بعض.</p>
+</div>
+<div class="example"><p>مثال يوضح ليه ∧: لو علي ابن عم سارة، يبقى فيه p (أبو علي مثلاً) وps (أخو p = عم سارة). التلاتة (p والد علي، ps أخو p، ps والد سارة) لازم يكونوا true في نفس الوقت. ده بالظبط اللي بتقوله الـ ∧.</p></div>
+<p class="slide-ref">السلايد ٢٥ من ٢٧</p>
+<h3>Fun with sentences (٥): جملة ابن العم كاملة</h3>
+<blockquote class="slide-quote">
+<p>∀x, y FirstCousin(x, y) ⇔ ∃p, ps Parent(p, x) ∧ Sibling(ps, p) ∧ Parent(ps, y)</p>
+</blockquote>
+<div class="explain">
+<p>دي الجملة النهائية. اقرأها من اليمين للشمال في دماغك: لكل x وy، x ابن عم y لو وفقط لو فيه p وps بحيث p والد x، وps أخو p، وps والد y.</p>
+<p>ليه ∃p,ps جوه القوس مش برّه؟ لأن الشرط كله مربوط بـ x وy. الـ ∃ بتخص الأشخاص اللي مش معروفين (الأب والعم)، والـ ∀ بتخص اللي بنتكلم عنهم (الولاد). لو عكست الترتيب، الجملة تبقى معناها حاجة تانية.</p>
+<p>و⇔ هنا لأنها تعريف للمصطلح FirstCousin. لو كانت قاعدة واحدة بس (زي &quot;كل ابن عم هو صديق&quot;) كنا استخدمنا ⇒.</p>
+<p>∀x,y FirstCousin(x, y) ⇔ ∃p,ps Parent(p, x) ∧ Sibling(ps, p) ∧ Parent(ps, y)</p>
+</div>
+<div class="example"><p>مثال: نفس النمط لـ &quot;الجدة من الأم&quot; = ∀x,y MaternalGrandmother(x,y) ⇔ ∃m (Mother(m,y) ∧ Mother(x,m)). الفكرة نفسها: متغير مخفي للشخص اللي في نص السلسلة.</p></div>
+<p class="slide-ref">السلايد ٢٦ من ٢٧</p>
+<h3>الـ Equality (=)</h3>
+<blockquote class="slide-quote">
+<p>term1 = term2 is true under a given interpretation iff term1 and term2 refer to the same object.</p>
+<p>E.g., 1 = 2 and ∀x Sqrt(x) × Sqrt(x) = x are satisfiable; 2 = 2 is valid.</p>
+<p>Definition of (full) Sibling in terms of Parent:</p>
+<p>∀x, y Sibling(x, y) ⇔ [¬(x = y) ∧ ∃m, f ¬(m = f) ∧ Parent(m, x) ∧ Parent(f, x) ∧ Parent(m, y) ∧ Parent(f, y)]</p>
+</blockquote>
+<div class="explain">
+<p>الـ equality بتديك قوة جديدة: تقدر تقول إن حاجتين هما نفس الحاجة، أو إنهم مختلفين. ده اللي بيسمح بتعريف &quot;exactly one&quot; و&quot;الأخ الشقيق&quot; وغيرها.</p>
+<p>الفرق بين satisfiable وvalid: الجملة satisfiable لو فيه موديل واحد على الأقل بتتحقق فيه. valid لو بتتحقق في كل الموديلات. 1 = 2 satisfiable (فيه موديل غريب بيحققها) لكن مش valid. 2 = 2 valid لأنها صح في أي موديل. و∀x Sqrt(x)×Sqrt(x) = x بتتحقق في موديل الأرقام الحقيقية الموجبة.</p>
+<p>تعريف الأخ الشقيق: x وy أخوات لو x ≠ y، وفيه أم m وأب f، بحيث m ≠ f، والاتنين والدين للاتنين. لاحظ ¬(x = y) عشان الشخص مش أخو نفسه، و¬(m = f) عشان ميكونوش نفس الشخص.</p>
+<p>∃x Manager(x) ∧ ∀y Manager(y) ⇒ y = x</p>
+</div>
+<div class="example"><p>مثال: &quot;فيه مدير واحد بس للشركة&quot; = ∃x Manager(x) ∧ ∀y Manager(y) ⇒ y = x. الجزء الأول بيقول فيه مدير، والتاني بيقول أي مدير تاني لازم يكون هو نفسه. من غير الـ equality، الجملة دي مستحيل تتكتب.</p></div>
+<p class="slide-ref">السلايد ٢٧ من ٢٧</p>
+<h3>الملخص (Summary)</h3>
+<blockquote class="slide-quote">
+<p>First-order logic: objects and relations are semantic primitives.</p>
+<p>Syntax: constants, functions, predicates, equality, quantifiers.</p>
+<p>Increased expressive power.</p>
+<p>Developing a KB in FOL requires a careful process of analyzing the domain, choosing a vocabulary, and encoding the axioms required to support the desired inferences.</p>
+</blockquote>
+<div class="explain">
+<p>خلاصة الشابتر في أربع نقط. أولاً: FOL بتعتبر الـ objects والـ relations حاجات أساسية في الدنيا، مش facts مجردة زي PL. ثانياً: الـ syntax عبارة عن constants وfunctions وpredicates وequality وquantifiers. ثالثاً: القوة التعبيرية أكبر بكتير، جملة واحدة بتحل محل مئات الجمل. رابعاً: بناء knowledge base في FOL شغل منظم: تحلل المجال، تختار الـ vocabulary، وتكتب الـ axioms اللي توصلك للاستنتاجات اللي محتاجها.</p>
+<p>أهم ٣ حاجات تخرج بيها من الشابتر: (١) مع ∀ استخدم ⇒ ومع ∃ استخدم ∧. (٢) ترتيب الـ quantifiers المختلفة بيفرق. (٣) التعريفات بتترجم بـ ⇔، والقواعد بـ ⇒.</p>
+</div>
+<div class="example"><p>قبل اللاب، جرّب تكتب بنفسك: &quot;كل طالب عنده ID&quot; و&quot;فيه طالب خد A&quot; و&quot;كل دكتور بيدرّس مادة واحدة على الأقل&quot;. لو قدرت تكتبهم بسرعة، يبقى إنت فهمت الشابتر ده كويس.</p></div>
+<h2>اللاب ٦ – الحل الكامل</h2>
+<p>اللاب ده كله ترجمة من الإنجليزي لـ FOL، والطريقة واحدة في الأسئلة الخمسة. خمس خطوات بتحل بيها أي سؤال: الخطوة الأولى، حدد الـ vocabulary – إيه الـ predicates وإيه الـ constants. الخطوة التانية، اسأل نفسك: الجملة كلية ولا جزئية؟ الخطوة التالتة، اختار الـ main connective حسب القاعدة: مع ∀ استخدم ⇒، ومع ∃ استخدم ∧. الخطوة الرابعة، لو في كمية جوه كمية، رتبهم حسب المعنى: الكمية اللي بتتكلم عن كل الأشخاص تيجي برّه، واللي بتتكلم عن شخص واحد تيجي جوه. الخطوة الخامسة، راجع الأقواس والـ scope.</p>
+<p>القاعدة الذهبية اللي بتفرق بين ٩٠٪ من الإجابات الصح والغلط: الـ ∀ بتديها ⇒، والـ ∃ بتديها ∧. أي عكس في القاعدة دي بيغيّر معنى الجملة تماماً، مش بس شكلها.</p>
+<p>الأسئلة الخمسة اللي في اللاب: السؤال a، كل طالب عنده ID. السؤال b، فيه طلبة بياخدوا مادة Database. السؤال c، كل دكتور بيدرّس مادة على الأقل. السؤال d، لو طالب سلّم متأخر مبياخدش الدرجة الكاملة. السؤال e، لكل مادة فيه مدرّس واحد بس بيدرّسها. الحل الكامل لكل واحد في الصفحات اللي بعدها، خطوة بخطوة مع اسم القاعدة المستخدمة.</p>
+<p>ملحوظة على النسختين: اللاب وصلك في نسختين، واخترت نسخة الـ Word اللي اسمها Lab 06 - Ch 08-4e لأنها أنضف في القراءة، والاتنين فيه نفس الأسئلة الخمسة ومفيش فيهم حلول جاهزة.</p>
+<p>Source: Lab 06 - Chapter 8 | BSCS 3380 Artificial Intelligence, Fall 2025 | Dr. Hussain Alibrahim</p>
+<h3>السؤال a: كل طالب عنده ID</h3>
+<div class="q">
+<p class="q-text">(a) Every student has an ID.</p>
+<details><summary>الإجابة</summary><div class="answer">
+<ol>
+<li><p>١) تحديد المجال والـ vocabulary</p><p>المجال: الطلبة، والـ ID. عندنا predicate اسمه Student(x) معناه &quot;x طالب&quot;، وpredicate اسمه HasID(x, y) معناه &quot;x عنده ID اللي هو y&quot;. ونضيف predicate ID(y) لو عايزين نقول إن y نفسه ID.</p></li>
+<li><p>٢) تحديد نوع الجملة: كلية ولا جزئية؟</p><p>الجملة بتبدأ بـ &quot;Every student&quot; يعني كل الطلبة من غير استثناء. يبقى الـ quantifier الرئيسي هو ∀ (for all)، مش ∃.</p></li>
+<li><p>٣) اختيار الـ connective الرئيسي</p><p>القاعدة: مع ∀ نستخدم ⇒ كـ main connective. ليه؟ لأننا بنتكلم عن الطلبة بس، والـ ⇒ بتقول &quot;لو كان طالب يبقى عنده ID&quot; – فأي حد مش طالب ميدخلش في الحكم.</p></li>
+<li><p>٤) التعبير عن &quot;has an ID&quot;</p><p>&quot;عنده ID&quot; معناها فيه ID واحد على الأقل بيخصه. فمحتاجين ∃ جوه الـ ∀: ∃y HasID(x, y). لو الـ ID معتبرينه دالة بترجع قيمة، ممكن نكتب HasID(x, IDof(x)).</p></li>
+<li><p>٥) ترتيب الـ scope</p><p>الـ ∃ جوه نطاق الـ ∀، لأن كل طالب ليه الـ ID بتاعه. لو عكسنا (∃y ∀x) يبقى المعنى &quot;فيه ID واحد في الدنيا كل الطلبة عندهم نفس الـ ID&quot; – وده غلط.</p></li>
+<li><p>٦) تجميع الجملة والتحقق</p><p>الجملة النهائية: ∀x Student(x) ⇒ ∃y ID(y) ∧ HasID(x, y). تحقق: main connective ⇒ مع ∀ صح، والـ ∃ جوه عشان كل طالب ليه واحد خاص بيه، ومفيش ∧ مع ∀ برّه.</p></li>
+</ol>
+<p>الجملة النهائية:</p>
+<pre><code>∀x Student(x) ⇒ ∃y ID(y) ∧ HasID(x, y)</code></pre>
+<p>ليه اخترنا كده: ليه ∀ و⇒: &quot;Every&quot; بتفرض الكل، والـ ⇒ بتحصر الحكم في الطلبة بس. ليه ∃ جوه: عشان كل طالب ليه ID بتاعه مش ID مشترك. لو استخدمت ∧ مع ∀ (يعني ∀x Student(x) ∧ ∃y HasID(x,y)) يبقى بتقول &quot;كل حاجة في الدنيا طالب&quot; وده غلط.</p>
+</div></details>
+</div>
+<h3>السؤال b: فيه طلبة بياخدوا مادة Database</h3>
+<div class="q">
+<p class="q-text">(b) Some students take the Database course.</p>
+<details><summary>الإجابة</summary><div class="answer">
+<ol>
+<li><p>١) الـ vocabulary</p><p>Student(x): x طالب. Takes(x, y): x بيدرس المادة y. Course(y): y مادة. وDatabase: constant بيمثل مادة قواعد البيانات.</p></li>
+<li><p>٢) تحديد الكمية: &quot;Some&quot;</p><p>&quot;Some&quot; معناها فيه واحد على الأقل، مش كلهم. يبقى الـ quantifier الرئيسي ∃، وده الفرق الأساسي بين السؤال ده والسؤال اللي قبله.</p></li>
+<li><p>٣) اختيار الـ connective الرئيسي</p><p>القاعدة: مع ∃ نستخدم ∧. ليه؟ لأننا عايزين نفس الشخص يكون طالب ويكون بيدرس المادة. لو استخدمنا ⇒ (∃x Student(x) ⇒ Takes(x, Database)) الجملة تبقى true بمجرد وجود واحد مش طالب، وده مش المطلوب.</p></li>
+<li><p>٤) المادة: constant ولا predicate؟</p><p>&quot;the Database course&quot; مادة معروفة ومحددة، فنمثلها بـ constant اسمه Database. لو الجملة كانت &quot;some students take some course&quot; كنا هنستخدم متغير تاني مع Course(y).</p></li>
+<li><p>٥) تجميع الجملة والتحقق</p><p>الجملة النهائية: ∃x Student(x) ∧ Takes(x, Database). تحقق: main connective ∧ مع ∃ صح، والـ Database constant لأن المادة محددة.</p></li>
+</ol>
+<p>الجملة النهائية:</p>
+<pre><code>∃x Student(x) ∧ Takes(x, Database)</code></pre>
+<p>ليه اخترنا كده: ليه ∃ و∧: &quot;Some&quot; بتطلب وجود واحد على الأقل، والـ ∧ بتخلي الطالب والمادة في نفس الشخص. لو خليتها ⇒ تبقى جملة ضعيفة بتتحقق بأي حد مش طالب. ولو عايز &quot;some students&quot; (أكتر من واحد) تكتب ∃x ∃y Student(x) ∧ Student(y) ∧ ¬(x = y) ∧ Takes(x, Database) ∧ Takes(y, Database).</p>
+</div></details>
+</div>
+<h3>السؤال c: كل دكتور بيدرّس مادة على الأقل</h3>
+<div class="q">
+<p class="q-text">(c) Every professor teaches at least one course.</p>
+<details><summary>الإجابة</summary><div class="answer">
+<ol>
+<li><p>١) الـ vocabulary</p><p>Professor(x): x دكتور. Course(y): y مادة. Teaches(x, y): x بيدرّس المادة y.</p></li>
+<li><p>٢) الكمية الخارجية: &quot;Every professor&quot;</p><p>البداية &quot;Every&quot; يبقى ∀ على الأشخاص اللي هما professors.</p></li>
+<li><p>٣) الـ connective الرئيسي مع ∀</p><p>⇒ بين Professor(x) وباقي الجملة: ∀x Professor(x) ⇒ (...) – لأننا بنتكلم عن الدكاترة بس.</p></li>
+<li><p>٤) الكمية الداخلية: &quot;at least one course&quot;</p><p>&quot;at least one&quot; = واحد على الأقل = ∃. والـ connective مع الـ ∃ هو ∧، والـ scope بتاعه جوه الـ ∀ عشان كل دكتور ليه مادته.</p></li>
+<li><p>٥) التحقق من الترتيب</p><p>∀x Professor(x) ⇒ ∃y Course(y) ∧ Teaches(x, y). لو عكسنا لـ ∃y ∀x يبقى &quot;فيه مادة واحدة كل الدكاترة بيدرسوها&quot;، وده مش اللي الجملة بتقوله.</p></li>
+</ol>
+<p>الجملة النهائية:</p>
+<pre><code>∀x Professor(x) ⇒ ∃y Course(y) ∧ Teaches(x, y)</code></pre>
+<p>ليه اخترنا كده: ليه ∀ ثم ∃: كل دكتور ليه مادة (ممكن تكون مختلفة)، فالـ ∀ برّه والـ ∃ جوه. ليه ⇒ برّه و∧ جوه: ده تطبيق مباشر للقاعدة (⇒ مع ∀، ∧ مع ∃) في نفس الجملة.</p>
+</div></details>
+</div>
+<h3>السؤال d: التسليم المتأخر معناه مفيش درجة كاملة</h3>
+<div class="q">
+<p class="q-text">(d) If a student submits the assignment late, then the student does not get full marks.</p>
+<details><summary>الإجابة</summary><div class="answer">
+<ol>
+<li><p>١) الـ vocabulary</p><p>Student(x): x طالب. SubmittedLate(x, y): x سلّم الواجب y متأخر. FullMarks(x, y): x خد الدرجة الكاملة في y. وAssignment: constant للواجب.</p></li>
+<li><p>٢) الكمية</p><p>الجملة بتتكلم عن أي طالب عمل الحاجة دي، يعني قاعدة عامة تتحقق لكل شخص. يبقى ∀.</p></li>
+<li><p>٣) الـ connective الرئيسي</p><p>الجملة شكلها &quot;If ... then ...&quot; ودي ⇒ بالظبط. والـ ⇒ هنا هي main connective مع الـ ∀، وده متفق مع القاعدة.</p></li>
+<li><p>٤) جوه الشرط: ∧ مش ⇒</p><p>الشرط نفسه فيه حاجتين لازم يتحققوا مع بعض لنفس الشخص: إنه طالب، وإنه سلّم متأخر. فالجزء الشمال = Student(x) ∧ SubmittedLate(x, Assignment).</p></li>
+<li><p>٥) النتيجة: النفي</p><p>&quot;does not get full marks&quot; = ¬FullMarks(x, Assignment). النفي بيتحط على الجملة الذرية بس، مش على الـ ⇒ كلها، وإلا المعنى يتقلب.</p></li>
+<li><p>٦) تجميع الجملة والتحقق</p><p>الجملة النهائية: ∀x (Student(x) ∧ SubmittedLate(x, Assignment)) ⇒ ¬FullMarks(x, Assignment). تحقق: ⇒ مع ∀، و∧ جوه الشرط لأن الاتنين لازم لنفس الشخص، و¬ على النتيجة.</p></li>
+</ol>
+<p>الجملة النهائية:</p>
+<pre><code>∀x (Student(x) ∧ SubmittedLate(x, Assignment)) ⇒ ¬FullMarks(x, Assignment)</code></pre>
+<p>ليه اخترنا كده: ليه ∧ جوه الشرط: لأن الطالب والسلوك لازم يتحققوا في نفس الشخص؛ لو كتبت (Student(x) ⇒ SubmittedLate(x,...)) ⇒ ¬FullMarks يبقى الشرط بقى &quot;كل الطلبة سلّموا متأخر&quot; وده غلط. ليه ⇒ برّه: لأن الجملة قاعدة &quot;لو ... يبقى ...&quot;، مش وصف حالة موجودة.</p>
+</div></details>
+</div>
+<h3>السؤال e: لكل مادة مدرّس واحد بس</h3>
+<div class="q">
+<p class="q-text">(e) For every course, there exists exactly one instructor who teaches it.</p>
+<details><summary>الإجابة</summary><div class="answer">
+<ol>
+<li><p>١) الـ vocabulary</p><p>Course(x): x مادة. Instructor(y): y دكتور/مدرّس. Teaches(y, x): y بيدرّس المادة x.</p></li>
+<li><p>٢) الكمية الخارجية</p><p>&quot;For every course&quot; يبقى ∀x Course(x) ⇒ (...) – و⇒ مع ∀ زي القاعدة.</p></li>
+<li><p>٣) وجود واحد على الأقل</p><p>&quot;there exists an instructor&quot; = ∃y Instructor(y) ∧ Teaches(y, x). لاحظ الـ ∧ مع ∃، والـ scope جوه الـ ∀ عشان كل مادة ليها مدرّسها.</p></li>
+<li><p>٤) الجزء الصعب: &quot;exactly one&quot;</p><p>∃ لوحدها معناها &quot;واحد أو أكتر&quot;. عشان نمنع التاني، بنضيف شرط على أي مدرّس تاني z: لو z بيدرّس نفس المادة يبقى z هو نفس الشخص y. وده محتاج الـ equality.</p></li>
+<li><p>٥) كتابة شرط التفرد</p><p>∀z (Instructor(z) ∧ Teaches(z, x)) ⇒ z = y. ده معناه: مفيش مدرّس تاني غير y بيدرّس المادة دي.</p></li>
+<li><p>٦) تجميع الجملة والتحقق</p><p>الجملة النهائية: ∀x Course(x) ⇒ ∃y Instructor(y) ∧ Teaches(y, x) ∧ ∀z (Instructor(z) ∧ Teaches(z, x)) ⇒ z = y. تحقق: ∀ برّه، ∃ جوه، ∧ بين الوجود والتفرد، و⇒ مع الـ ∀ الداخلي على z.</p></li>
+</ol>
+<p>الجملة النهائية:</p>
+<pre><code>∀x Course(x) ⇒ ∃y [ Instructor(y) ∧ Teaches(y, x) ∧ ∀z (Instructor(z) ∧ Teaches(z, x)) ⇒ z = y ]</code></pre>
+<p>ليه اخترنا كده: ليه محتاجين equality: من غيرها مستحيل تقول &quot;بس واحد&quot;. ليه الـ ∀z جوه الـ ∃y: لأن التفرد بيتكلم عن نفس الشخص y اللي لقيته، فالـ z بيتقارن بيه. النمط ده (exactly one) هو نفسه اللي بتستخدمه في &quot;فيه مدير واحد بس&quot; و&quot;فيه فايز واحد بس&quot;.</p>
+</div></details>
+</div>
+</section>
