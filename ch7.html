@@ -1,0 +1,1093 @@
+<section class="lesson" id="ch7">
+
+<p class="slide-ref">السلايد ١ من ٧٠</p>
+<h2>Artificial Intelligence: A Modern Approach — Chapter 7: Logical Agents</h2>
+<blockquote class="slide-quote">Artificial Intelligence: A Modern Approach, Fourth Edition — Chapter 7: Logical agents</blockquote>
+<div class="explain">
+<p>الشابتر ده كله عن فكرة واحدة: agent عنده knowledge base (بنسميها KB) جواها جمل منطقية بتوصف اللي هو عارفه عن العالم، ومعاه inference engine بيستنتج منها جمل جديدة، وعلى أساس الجمل الجديدة دي بياخد قراره.</p>
+<p>الفرق بينه وبين اللي فات إننا هنا مش بناخد القرار بالبحث والتجربة (search)، إحنا بناخده بالاستنتاج: الـ agent بيكتب اللي شايفه، ويسأل نفسه «أنا دلوقتي أعمل إيه؟»، والإجابة بتطلع من الـ KB نفسه.</p>
+<div class="example"><b>مثال:</b> بدل ما الـ agent يجرّب كل مربع في الـ Wumpus world ويخسر نقاط، بيكتب قاعدة في الـ KB: «لو المربع اللي أنا فيه فيه breeze، يبقى واحد على الأقل من المربعات اللي جنبي ممكن يكون فيه pit». أول ما يحس بالـ breeze، يسأل الـ KB ويطلع المربعات اللي لازم يتجنبها.</div>
+<p>عنوان الشابتر من كتاب Russell &amp; Norvig، الطبعة الرابعة، وده الفصل السابع منه.</p>
+</div>
+
+<p class="slide-ref">السلايد ٢ من ٧٠</p>
+<h2>Outline</h2>
+<blockquote class="slide-quote">Outline: Knowledge-based agents · Wumpus world · Logic in general (models and entailment) · Propositional (Boolean) logic · Equivalence, validity, satisfiability · Inference rules and theorem proving (resolution, forward chaining, backward chaining) · Effective propositional model checking</blockquote>
+<div class="explain">
+<p>دي خريطة الشابتر، وكل حاجة فيها هنشرحها بالترتيب:</p>
+<ul>
+<li>Knowledge-based agents — الـ agent اللي بيشتغل بالمعرفة، وشكله كـ function صغيرة.</li>
+<li>Wumpus world — العالم اللي هنطبق عليه، وهو مثال الكتاب الشهير.</li>
+<li>Logic in general — معنى الـ syntax و الـ semantics و الـ models و الـ entailment، من غير ما ندخل في تفاصيل أي منطق معيّن.</li>
+<li>Propositional (Boolean) logic — أبسط منطق: رموز بسيطة ووصلات ∧ ∨ ¬ ⇒ ⇔.</li>
+<li>Equivalence, validity, satisfiability — إمتى جملتين معناهم واحد، وإمتى الجملة دايمًا صح، وإمتى ينفع تكون صح.</li>
+<li>Inference rules and theorem proving — إزاي نستنتج فعليًا: resolution، و forward chaining، و backward chaining.</li>
+<li>Effective propositional model checking — طرق أسرع من إننا نجرّب كل الـ models واحد واحد.</li>
+</ul>
+<p>النص الأول من الشابتر (سلايد ٣ لحد ٣١) عن الـ agents و الـ Wumpus world والمنطق عمومًا. النص التاني (من سلايد ٣٢) عن الـ propositional logic وطرق الاستنتاج بالتفصيل.</p>
+</div>
+
+<p class="slide-ref">السلايد ٣ من ٧٠</p>
+<h2>Knowledge bases</h2>
+<blockquote class="slide-quote">Knowledge base is a set of sentences. Each sentence represents some assertion about the world. Inference: deriving new sentences from old. Inference engine = domain-independent algorithms; Knowledge base = domain-specific content. Declarative approach: Tell it what it needs to know, then it can Ask itself what to do. Agents can be viewed at the knowledge level or at the implementation level.</blockquote>
+<div class="explain">
+<p>الـ knowledge base هي مجموعة sentences. وكلمة sentence هنا مصطلح تقني، مش الجملة الإنجليزية العادية: هي تعبير مكتوب في لغة المنطق، بيعبّر عن حقيقة في العالم، وينفع نحكم عليه true أو false.</p>
+<p>و inference معناها إننا نطلّع sentences جديدة من sentences قديمة. يعني الـ KB مش بس مخزن معلومات، ده مخزن بيتفاعل مع نفسه ويولّد معرفة جديدة.</p>
+<ul>
+<li>Inference engine: خوارزميات domain-independent — نفس الخوارزمية تشتغل في الطب وفي الشطرنج، لأنها بتشتغل على شكل الجمل مش على معناها.</li>
+<li>Knowledge base: المحتوى domain-specific — الحقائق والقواعد الخاصة بالمجال نفسه.</li>
+</ul>
+<p>الطريقة دي في بناء الـ agent اسمها declarative approach: إحنا بنقول للـ agent اللي محتاج يعرفه (Tell)، وبعدين هو بيسأل نفسه يعمل إيه (Ask)، والإجابة لازم تكون ناتجة من الـ KB مش من حاجة تانية.</p>
+<p>وممكن نبص للـ agent على مستويين: knowledge level يعني هو عارف إيه، من غير ما نهتم إزاي اتنفذ؛ و implementation level يعني الـ data structures والـ algorithms اللي جوه.</p>
+<div class="example"><b>مثال:</b> في KB بتاع دكان: «لو المريض عنده سخونية وكحة، يبقى عنده flu». القاعدة دي domain-specific. لكن الـ engine اللي بياخد القاعدة دي ويطبقها على الحالة، ده شغال بأي مجال، هو مش فاهم كلمة flu أصلًا.</div>
+</div>
+
+<p class="slide-ref">السلايد ٤ من ٧٠</p>
+<h2>Knowledge bases</h2>
+<blockquote class="slide-quote">KB: Rule — if fever and cough ⇒ flu. Fact — patient has fever and cough. Ask: "What illness does the patient likely have?" Answer: Flu. / KB: score ≥ 90 ⇒ A; 80 ≤ score < 90 ⇒ B; 70 ≤ score < 80 ⇒ C. Fact: Ali's score is 85.</blockquote>
+<div class="explain">
+<p><b>أمثلة</b></p>
+<p>السلايد دي بتوريك شكل الـ KB بعينه، بمثالين:</p>
+<p><b>المثال الأول (طبي):</b> الـ KB فيها قاعدة Rule: if fever and cough ⇒ flu، وفاكت Fact: Patient has fever and cough. والسؤال Ask: "What illness does the patient likely have?" والإجابة Flu. لاحظ إن الإجابة مكانتش مخزّنة، هي اتولدت من القاعدة + الفاكت.</p>
+<p><b>المثال التاني (درجات):</b> ثلاث قواعد: لو الدرجة ٩٠ أو أكتر يبقى A، ولو بين ٨٠ و أقل من ٩٠ يبقى B، ولو بين ٧٠ و أقل من ٨٠ يبقى C، وفاكت إن درجة علي ٨٥. يبقى الـ KB بتستنتج B.</p>
+<div class="example"><b>مثال:</b> KB للتسجيل في الجامعة: «لو الطالب خلّص CS101 و MATH101 يبقى يقدر يسجل CS201»، وفاكت إنك خلّصت الاتنين. السؤال: «أقدر أسجل إيه؟» الإجابة CS201، ومحدش كتبها في الـ KB، هي طلعت بالاستنتاج.</div>
+<p>الفكرة اللي عايز السلايد توصّلها: القواعد شكلها عام، والحقائق شكلها خاص بالحالة، والاستنتاج هو اللي بيوصل الاتنين ببعض.</p>
+</div>
+
+<p class="slide-ref">السلايد ٥ من ٧٠</p>
+<h2>A simple knowledge-based agent</h2>
+<blockquote class="slide-quote">function KB-Agent(percept) returns an action — static: KB, a knowledge base; t, a counter, initially 0. Tell(KB, Make-Percept-Sentence(percept, t)); action ← Ask(KB, Make-Action-Query(t)); Tell(KB, Make-Action-Sentence(action, t)); t ← t + 1; return action</blockquote>
+<div class="explain">
+<p>ده الـ agent كله في خمس سطور. الشكل العام:</p>
+<pre><code>function KB-Agent(percept) returns an action
+  static: KB, a knowledge base
+          t, a counter, initially 0, indicating time
+  Tell(KB, Make-Percept-Sentence(percept, t))
+  action ← Ask(KB, Make-Action-Query(t))
+  Tell(KB, Make-Action-Sentence(action, t))
+  t ← t + 1
+  return action</code></pre>
+<p>نقراها بالترتيب: أول حاجة الـ agent بيحوّل اللي حاسس بيه (percept) لجملة، ويحطها في الـ KB بالساعة اللي هو فيها. بعدين بيسأل الـ KB: «في الوقت t، أعمل إيه؟» فيرجّعله action. وبعدين — ودي النقطة المهمة — بيكتب في الـ KB إنه عمل الـ action دي في الوقت t، ويزوّد الساعة.</p>
+<p>ليه بيكتب الـ action؟ لأن الـ KB لازم تعرف إيه اللي حصل في العالم، عشان لما تسأل تاني تكون عندها صورة كاملة: أنا شفت إيه، وعملت إيه، وبقى فين.</p>
+<div class="example"><b>مثال:</b> زي ما تكون بتكتب يومياتك: «الساعة ٣ شفت إشارة إن المربع اللي جنبي فيه pit»، «الساعة ٤ مشيت خطوة للشمال»، وبعدها بتقرا اليوميات دي وتسأل «أنا دلوقتي فين وأروح فين؟». الـ KB هي اليوميات، والـ Ask هو سؤالك.</div>
+<p>خلاصة السلايد: الـ agent الذكي محتاج حاجتين بس — KB بتتكتب فيها التجربة، و Ask بيرجّع القرار.</p>
+</div>
+
+<p class="slide-ref">السلايد ٦ من ٧٠</p>
+<h2>Wumpus World — PEAS description</h2>
+<blockquote class="slide-quote">Performance: +1000 for gold, −1000 for dying, −1 per step, −10 for using the arrow. Environment: squares adjacent to wumpus are smelly, adjacent to pit are breezy, glitter if gold is in the same square, shooting kills the wumpus if facing it, shooting uses up the only arrow. Sensors: Breeze, Glitter, Smell. Actuators: Left turn, Right turn, Forward, Grab, Release, Shoot.</blockquote>
+<div class="explain">
+<p>قبل ما ندخل في المنطق، محتاجين عالم نطبق عليه. الـ Wumpus world شبكة مربعات فيها وحش اسمه Wumpus وحفر (pits) وذهب (gold). والسلايد بتوصفه بـ PEAS.</p>
+<h3>Performance measure</h3>
+<ul>
+<li>+1000 لما يجيب الذهب، و −1000 لما يموت.</li>
+<li>−1 على كل خطوة — عشان يخلّص بسرعة، مش يتمشى على الفاضي.</li>
+<li>−10 لما يستخدم السهم.</li>
+</ul>
+<h3>Environment</h3>
+<p>المربعات اللي جنب الـ Wumpus فيها ريحة، واللي جنب الـ pit فيها هوا (breezy)، ولو الذهب في نفس المربع بيلمع (glitter). الرمي بيقتل الـ Wumpus لو الـ agent في اتجاهه، والسهم واحد بس. Grab بياخد الذهب من نفس المربع و Release بينزّله.</p>
+<h3>Sensors &amp; Actuators</h3>
+<p>الحواس: Breeze و Glitter و Smell. الأفعال: Left/Right turn و Forward و Grab و Release و Shoot.</p>
+<div class="example"><b>مثال:</b> زي لعبة كاشف الألغام: إنت مش شايف اللغم، بس الرقم اللي بيطلعلك بيقولك «في لغم جنبك». الـ breeze هو نفس الرقم ده.</div>
+</div>
+
+<p class="slide-ref">السلايد ٧ من ٧٠</p>
+<h2>Wumpus world characterization — Fully observable?</h2>
+<blockquote class="slide-quote">Wumpus world characterization — Fully observable?</blockquote>
+<div class="explain">
+<p>بعد ما وصفنا العالم، محتاجين نصنّفه. تصنيف البيئة (environment properties) هو اللي بيحدد نوع الـ agent اللي محتاجينه وخوارزميته.</p>
+<p>السؤال الأول: هل العالم fully observable؟ يعني هل الـ agent شايف كل حاجة في العالم في أي لحظة؟</p>
+<p>الإجابة: لأ، هو partially observable. الـ agent مش شايف غير المربع اللي هو فيه، واللي حواليه بالحواس التلاتة بس. مش شايف الـ pits ولا الـ Wumpus ولا مكان الذهب.</p>
+<p>وعشان كده هو محتاج KB: المعلومات اللي معاه ناقصة، فلازم يستنتج الباقي من اللي حاسس بيه ومن قواعد العالم.</p>
+<div class="example"><b>مثال:</b> إنت في أوضة مظلمة، بتعرف بس اللي إيدك لمسته. عشان تعرف الأوضة كلها محتاج ترسم خريطة في دماغك من اللمس. الـ KB هي الخريطة دي.</div>
+<p>ملاحظة: السلايدات من ٧ لـ ١٣ بتجاوب نفس السؤال خطوة خطوة، وكل سلايد بتزوّد إجابة جديدة فوق اللي قبلها. فلو الشرح جه متراكم، ده مقصود.</p>
+</div>
+
+<p class="slide-ref">السلايد ٨ من ٧٠</p>
+<h2>Wumpus world characterization — Fully observable? (No)</h2>
+<blockquote class="slide-quote">Fully observable? No, it is partially observable. The agent cannot see the whole world. It receives only local information.</blockquote>
+<div class="explain">
+<p>السلايد دي بتثبّت الإجابة الأولى: لأ، مش fully observable، هو partially observable.</p>
+<p>السبب مكتوب على السلايد نفسه: الـ agent مش شايف العالم كله، هو بياخد معلومات محلية (local information) من المربع اللي هو فيه بس.</p>
+<p>وده اللي بيخلي الـ Wumpus world مثال كويس للشابتر: المعلومات ناقصة، وبالتالي القرار لازم يتبني على استنتاج، مش على مشاهدة.</p>
+<div class="example"><b>مثال:</b> لو كنت في الطبيب وبتشوف تحاليل مريض واحد بس، مش شايف كل المرضى. لازم تستنتج التشخيص من التحاليل + قواعد الطب. التحاليل = percepts، وقواعد الطب = الـ KB.</div>
+<p>النتيجة العملية: الـ agent لازم يمشي في العالم ويكتشفه، ومش ممكن يخطط الخطة كاملة من الأول بثقة.</p>
+</div>
+
+<p class="slide-ref">السلايد ٩ من ٧٠</p>
+<h2>Wumpus world characterization — Deterministic? (Yes)</h2>
+<blockquote class="slide-quote">Deterministic? Yes. The results of the agent's actions are predictable and clearly defined.</blockquote>
+<div class="explain">
+<p>السؤال التاني: هل البيئة deterministic؟ يعني هل نتيجة كل فعل معروفة ومضمونة؟</p>
+<p>الإجابة: أيوه. لو مشيت للأمام في اتجاه معيّن، هتوصل للمربع اللي قدامك بالظبط. لو رميت السهم في اتجاه الـ Wumpus، هيموت. مفيش عشوائية ولا مفاجآت.</p>
+<p>وده يفرق كتير في التصميم: في بيئة deterministic ينفع أتوقع نتيجة كل فعل، فالتخطيط والاستنتاج بيفيدوني. لو كانت عشوائية، كنت محتاج أتعامل مع احتمالات (probabilities).</p>
+<div class="example"><b>مثال:</b> الشطرنج deterministic — الحركة نتيجتها معروفة. لكن رمي حجر في الهوا مش deterministic بنفس المعنى، لأن الريح ممكن تغيّر مساره. الـ Wumpus world زي الشطرنج.</div>
+<p>ملاحظة دقيقة: الـ percepts نفسها مش عشوائية، بس هي ناقصة — والفرق بين «ناقص» و«عشوائي» مهم.</p>
+</div>
+
+<p class="slide-ref">السلايد ١٠ من ٧٠</p>
+<h2>Wumpus world characterization — Episodic? (No, sequential)</h2>
+<blockquote class="slide-quote">Episodic? No, it is sequential. Each action affects the agent's next situation and future decisions.</blockquote>
+<div class="explain">
+<p>السؤال التالت: هل البيئة episodic؟ يعني هل كل قرار مستقل عن اللي قبله؟</p>
+<p>الإجابة: لأ، هي sequential. كل فعل بيأثر على اللي بعده. لو مشيت لمربع، بقيت في مكان جديد، وده بيغيّر الـ percepts اللي هتحسها، وبيغيّر القرارات اللي هتاخدها.</p>
+<p>وأهم من كده: الـ agent بيستهلك موارد. السهم واحد بس، فلو رميته في المكان الغلط، مش هيرجع تاني. والـ −1 على كل خطوة معناها إن كل خطوة بتكلفك.</p>
+<div class="example"><b>مثال:</b> لعبة الشطرنج sequential — نقلتك دلوقتي بتحدد كل اللي بعدها. لكن تصنيف صورة واحدة (classification) episodic — كل صورة لوحدها، مش فارقة اللي قبلها.</div>
+<p>وده معناه إن الـ agent محتاج يفتكر ماضيه، والـ KB هي الذاكرة دي.</p>
+</div>
+
+<p class="slide-ref">السلايد ١١ من ٧٠</p>
+<h2>Wumpus world characterization — Static? (Yes)</h2>
+<blockquote class="slide-quote">Static? Yes. The world does not change while the agent is making decisions. The Wumpus and pits do not move.</blockquote>
+<div class="explain">
+<p>السؤال الرابع: هل البيئة static؟ يعني هل العالم بيتغيّر وانت بتفكر؟</p>
+<p>الإجابة: أيوه. الـ Wumpus مش بيتمشى، والـ pits مكانها ثابت، والذهب ساكن. اللي بيتحرك هو الـ agent بس.</p>
+<p>وده يبسّط كل حاجة: لما تفكر وتستنتج، مش محتاج تخاف إن الحقائق اللي في الـ KB بقت قديمة. اللي عرفته من خمس دقايق لسه صح.</p>
+<div class="example"><b>مثال:</b> لو بتلعب chess مع خصم بيفكر، البيئة static بالنسبة لك وانت بتفكر، لأن الخصم مستني. لكن لو بتلعب لعبة أونلاين real-time، البيئة dynamic والعالم بيتغيّر وانت بتفكر.</div>
+<p>في امتحانات كتير بيتسأل: «الـ Wumpus world static ولا dynamic؟» الإجابة static، والسبب إن الوحوش والحفر مش بتتحرك.</p>
+</div>
+
+<p class="slide-ref">السلايد ١٢ من ٧٠</p>
+<h2>Wumpus world characterization — Discrete? (Yes)</h2>
+<blockquote class="slide-quote">Discrete? Yes. The world consists of separate squares, and the agent moves one square at a time.</blockquote>
+<div class="explain">
+<p>السؤال الخامس: هل البيئة discrete؟ يعني هل الحالات منفصلة وواضحة، مش متصلة؟</p>
+<p>الإجابة: أيوه. العالم شبكة مربعات، والـ agent بيتحرك مربع واحد في المرة. مفيش «نص مربع» ولا حركة مستمرة زي ما في العربيات.</p>
+<p>وده كمان بيبسّط الاستنتاج: عدد الاحتمالات محدود، فممكن نعدّها. لو العالم كان continuous، كان عدد الاحتمالات لا نهائي وكان لازم نتعامل بالمعادلات.</p>
+<div class="example"><b>مثال:</b> لوحة الشطرنج discrete، لكن سواقة عربية continuous، لأن السرعة والاتجاه ممكن يكونوا أي رقم. في الـ Wumpus كل حاجة أعداد صحيحة: مربع ١، مربع ٢، مربع ٣.</div>
+<p>ملاحظة صغيرة: الحواس هنا كمان discrete — يا فيه breeze يا مفيش، مش درجة هوا.</p>
+</div>
+
+<p class="slide-ref">السلايد ١٣ من ٧٠</p>
+<h2>Wumpus world characterization — Single-agent? (Yes)</h2>
+<blockquote class="slide-quote">Single-agent? Yes. There is only one decision-making agent. The Wumpus is part of the environment, not another agent.</blockquote>
+<div class="explain">
+<p>آخر سؤال: هل فيه أكتر من agent بياخد قرار؟</p>
+<p>الإجابة: لأ، single-agent. الـ Wumpus جزء من البيئة، مش خصم بيخطط. هو مش بيحاول يقتلك، هو بس موجود. نفس الكلام على الـ pits.</p>
+<p>الفرق مهم: في بيئة multi-agent لازم تفكر في نوايا الخصم (game theory، minimax)، لكن هنا مفيش نوايا، فيه قواعد ثابتة.</p>
+<div class="example"><b>مثال:</b> لو بتلعب chess فيه خصم بيخطط، فده multi-agent. لو بتلعب maze لوحدك، ده single-agent. الـ Wumpus world maze مش chess.</div>
+<p>خلاصة السلايدات ٧–١٣ كلها: البيئة partially observable و deterministic و sequential و static و discrete و single-agent. التصنيف ده بيتسأل عليه كثير في الامتحانات، فاحفظه بالترتيب ده.</p>
+</div>
+<div class="q">
+<p class="q-text">إيه تصنيف بيئة الـ Wumpus world؟ وإيه اللي يترتب على كل صفة؟</p>
+<details><summary>الإجابة</summary>
+<div class="answer">
+<div class="tbl-scroll"><table>
+<thead><tr><th>الخاصية</th><th>القيمة في Wumpus world</th><th>اللي يترتب عليها</th></tr></thead>
+<tbody>
+<tr><td>Observability</td><td>partially observable</td><td>الـ agent مش شايف العالم كله، فمحتاج KB يستنتج بيها</td></tr>
+<tr><td>Determinism</td><td>deterministic</td><td>كل فعل نتيجته معروفة، فالتخطيط مفيد</td></tr>
+<tr><td>Episodic / sequential</td><td>sequential</td><td>كل خطوة بتأثر على اللي بعدها، فمحتاج ذاكرة</td></tr>
+<tr><td>Static / dynamic</td><td>static</td><td>العالم مش بيتغير وهو بيفكر، فالمعرفة مش بتبقى قديمة</td></tr>
+<tr><td>Discrete / continuous</td><td>discrete</td><td>عدد الحالات محدود فينفع نعد الاحتمالات</td></tr>
+<tr><td>Single / multi-agent</td><td>single-agent</td><td>مفيش خصم بيخطط، فمفيش game theory</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>اقرا الست صفات بالترتيب: الشوف، النتيجة، الخطوات، الزمن، القيم، عدد الوكلاء.</li>
+<li>لكل صفة حدّد قيمتها في الـ Wumpus world زي ما السلايدات ٧–١٢ وصفتها.</li>
+<li>اربط كل قيمة بالنتيجة العملية اللي بتفرق في التصميم، مش بالاسم بس.</li>
+</ol>
+<p class="final"><span class="f-lbl">النتيجة</span><bdi dir="ltr"><b>partially observable · deterministic · sequential · static · discrete · single-agent</b></bdi> — والترتيب ده هو اللي بيتسأل عليه في الامتحان.</p>
+</div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ١٤ من ٧٠</p>
+<h2>Exploring a wumpus world</h2>
+<blockquote class="slide-quote">Exploring a wumpus world — A = Agent, B = Breeze, G = Glitter/Gold, OK = Safe square, P = Pit, S = Stench, V = Visited, W = Wumpus.</blockquote>
+<div class="explain">
+<p><b>البداية</b></p>
+<p>من هنا نبدأ نمشي فعليًا. الشبكة 4×4، والـ agent بيبدأ من المربع [1,1] (تحت على الشمال). الرموز اللي على يمين الشكل:</p>
+<ul>
+<li>A = الـ agent، OK = مربع آمن، B = breeze، G = glitter (ذهب)، P = pit، S = stench (ريحة الـ Wumpus)، V = مربع اتزار، W = الـ Wumpus.</li>
+</ul>
+<p>في أول لحظة الـ agent واقف في [1,1] ومش حاسس بأي حاجة: مفيش breeze ومفيش stench ومفيش glitter. والسلايد بتحط OK على مربعين: المربع اللي هو فيه، والمربع اللي فوقه.</p>
+<p>الاستنتاج: بما إن [1,1] مفيهوش breeze، يبقى المربعات اللي جنبه ([1,2] و [2,1]) مفيهاش pits — لأن الـ pit لو كان فيها كان الهوا وصل لـ [1,1]. وبما إن مفيهوش stench، يبقى الـ Wumpus مش في المربعات اللي جنبه.</p>
+<div class="example"><b>مثال:</b> إنت في أوضة ومش شامم ريحة غاز. يبقى الأوضة اللي جنبك مفيهاش تسريب، وإلا كنت شاممه. ده بالظبط منطق الـ breeze.</div>
+</div>
+
+<p class="slide-ref">السلايد ١٥ من ٧٠</p>
+<h2>Exploring a wumpus world</h2>
+<blockquote class="slide-quote">Exploring a wumpus world — the agent moves and senses Breeze (B) in the new square.</blockquote>
+<div class="explain">
+<p><b>أول Breeze</b></p>
+<p>الـ agent اتحرك لمربع جديد، وأول إحساس جديد ظهر هو B يعني Breeze. جنبه على الشكل مربع متعلم OK.</p>
+<p>قاعدة الـ Breeze اللي لازم تتقال بالظبط: لو المربع اللي أنا فيه فيه breeze، يبقى <b>واحد على الأقل</b> من المربعات اللي جنبه (فوق، تحت، يمين، شمال) فيه pit. مش كلهم، ومش أكيد إنه المربع الفلاني. ده اللي بنسميه disjunction.</p>
+<p>والعكس صحيح وده أهم: لو المربع اللي أنا فيه <b>مفيهوش</b> breeze، يبقى <b>كل</b> المربعات اللي جنبه آمنة من الـ pits. ده conjunction، ومن هنا جت الـ OK اللي على الشكل.</p>
+<div class="example"><b>مثال:</b> لو حسّيت بـ breeze في مربع، والخبر ده واحد من ٣ مربعات جنبه، يبقى عندي ٣ احتمالات. لو مشيت لمربع جنبه ومحستش بـ breeze، الاحتمالات بتقل فورًا — ده جوهر اللعبة.</div>
+<p>النقطة اللي بتتسأل في الامتحان: الـ breeze مش معناها إن الـ pit جنبك، معناها إنه <b>ممكن</b> يكون جنبك. الفرق بين «ممكن» و«أكيد» هو كل الشابتر ده.</p>
+</div>
+
+<p class="slide-ref">السلايد ١٦ من ٧٠</p>
+<h2>Exploring a wumpus world</h2>
+<blockquote class="slide-quote">Exploring a wumpus world — P? marks the squares that might contain a pit.</blockquote>
+<div class="explain">
+<p><b>علامات P?</b></p>
+<p>بعد ما ظهر الـ breeze، السلايد بتحط علامة P? على المربعات اللي لسه مش عارفينها. الـ P? معناها: «ممكن يكون هنا pit، وممكن لأ». دي مش معلومة، دي شكّ.</p>
+<p>والخط اللي على الشكل بيوصّل الـ breeze بالمربعات اللي بقت P? — يعني السلايد بتقولك: الـ breeze ده هو مصدر الشك في المربعات دي بالظبط، ومش أي مربع تاني.</p>
+<p>عشان كده الـ KB محتاجة حاجة أكتر من true/false لكل مربع: محتاجة تعرف مين اللي شاكك فيه ومين اللي متأكد منه، وده اللي هيخلينا ندخل في المنطق الرسمي بعد شوية.</p>
+<div class="example"><b>مثال:</b> زي ما حد يقولك «الحقيبة دي فيها قنبلة أو الحقيبة التانية، واحدة منهم بس». إنت مش عارف أنهي واحدة، لكنك متأكد إن واحدة منهم على الأقل فيها قنبلة. ده بالظبط معنى الـ Breeze.</div>
+<p>ومن هنا بيبدأ الاستنتاج الحقيقي: مع كل معلومة جديدة، علامات الـ P? بتتحول يا إما لـ P (أكيد pit) يا إما لـ OK (آمن).</p>
+</div>
+
+<p class="slide-ref">السلايد ١٧ من ٧٠</p>
+<h2>Exploring a wumpus world</h2>
+<blockquote class="slide-quote">Exploring a wumpus world — S = Stench: the wumpus is in an adjacent square.</blockquote>
+<div class="explain">
+<p><b>الـ Stench</b></p>
+<p>ظهر إحساس جديد: S يعني Stench، ريحة الـ Wumpus. القاعدة: المربعات اللي جنب الـ Wumpus فيها stench. يعني لو حسّيت بـ stench في مربع، يبقى الـ Wumpus في واحد من المربعات اللي جنبه.</p>
+<p>لاحظ إن الـ stench و الـ breeze حاجتين مختلفتين تمامًا: الـ breeze مصدره الـ pits، والـ stench مصدره الـ Wumpus. وممكن المربع يكون فيه الاتنين في نفس الوقت.</p>
+<p>وفي نفس السلايد ظهر OK على مربع تاني: يعني الـ agent اتأكد من مربع جديد إنه آمن، بناءً على معلومة الـ breeze اللي فسّرتها المربعات الآمنة التانية.</p>
+<div class="example"><b>مثال:</b> في مطبخ: ريحة شياط = في أكل بيتحرق في حتة قريبة. الريحة بتقولك «قريب»، مش «هنا». ولو دخلت المطبخ ومحستش بريحة، يبقى مفيش حاجة بتحترق فيه. نفس منطق الـ Stench.</div>
+<p>خلاصة: كل حاسة عندها قاعدة، والقاعدة بتتكلم عن المربعات المجاورة بس. الـ KB بتحوّل كل حاسة لقاعدة من النوع ده.</p>
+</div>
+
+<p class="slide-ref">السلايد ١٨ من ٧٠</p>
+<h2>Exploring a wumpus world</h2>
+<blockquote class="slide-quote">Exploring a wumpus world — P is confirmed (a pit) and W appears (the wumpus).</blockquote>
+<div class="explain">
+<p><b>ظهر P و ظهر W</b></p>
+<p>السلايد دي هي لحظة الحقيقة: ظهر P (pit حقيقي) في مربع، وظهر W (الـ Wumpus نفسه) في مربع تاني.</p>
+<p>إزاي الـ agent وصل للتأكد ده؟ بالاستنتاج مش بالمشاهدة: لما المربعات التانية اللي كانت P? اتأكد إنها آمنة (اتعلمت OK)، يبقى الاحتمال الوحيد الفاضل للـ pit هو المربع الفلاني. يعني الـ breeze كان بيقول «واحد من دول»، ولما اتنفى التلاتة الباقيين، يبقى هو.</p>
+<p>ده اسمه reasoning by cases أو disjunctive reasoning: عندي «أ أو ب أو ج»، وأنا عرفت إن «مش أ» و«مش ب»، يبقى «ج».</p>
+<div class="example"><b>مثال:</b> مفتاحك ضاع في واحد من تلات جيوب. دوّرت في الأول ومفيش، وفي التاني ومفيش. يبقى هو في التالت، من غير ما تدور فيه أصلًا. ده استنتاج صحيح ١٠٠٪.</div>
+<p>وبنفس الطريقة الـ W ظهر: الـ stench كان بيقول «الوحش في واحد من المربعات المجاورة»، ولما اتنفوا كلهم ما عدا واحد، اتحدد مكانه.</p>
+</div>
+
+<p class="slide-ref">السلايد ١٩ من ٧٠</p>
+<h2>Exploring a wumpus world</h2>
+<blockquote class="slide-quote">Exploring a wumpus world — the agent moves through squares already proved safe.</blockquote>
+<div class="explain">
+<p><b>الحركة في المربعات الآمنة</b></p>
+<p>بعد ما بقى عند الـ agent خريطة واضحة (فين الـ pit وفين الـ Wumpus وفين الآمن)، بدأ يتحرك. والسلايد بتوريك الحركة: سهم من مربع لمربع، والـ agent بقى في مكان جديد.</p>
+<p>ليه التحرك ده مهم في الشرح؟ لأن كل خطوة بتكلّف −1، وكمان كل خطوة بتجيب percepts جديدة. يعني الحركة مش مجرد تنقل، دي <b>طريقة جمع معلومات</b>.</p>
+<p>ولهذا السبب الـ agent مش بيمشي عشوائي: بيمشي في المربعات اللي الـ KB أثبتت إنها آمنة (OK)، وبيتجنب الـ P? لحد ما تتحول لـ OK.</p>
+<div class="example"><b>مثال:</b> زي ما تكون بتعدي شارع في الضلمة: بتخطي في الحتة اللي إنت متأكد إنها فاضية، وبتتحرك خطوة خطوة عشان تشوف اللي جاي. مش بتجري على طول.</div>
+<p>ملاحظة: الـ agent مش بيشوف الـ pit، هو بس بيتجنبه. الاستنتاج هو اللي بيحميه.</p>
+</div>
+
+<p class="slide-ref">السلايد ٢٠ من ٧٠</p>
+<h2>Exploring a wumpus world</h2>
+<blockquote class="slide-quote">Exploring a wumpus world — the safe region grows with every new percept.</blockquote>
+<div class="explain">
+<p><b>توسيع المنطقة الآمنة</b></p>
+<p>كل ما الـ agent بيدخل مربع جديد ويحس إنه مفيهوش breeze ولا stench، بيكتشف إن المربعات اللي حواليه آمنة، فمنطقة الـ OK بتكبر. السلايد دي بتوريك المنطقة الآمنة وهي بتزيد.</p>
+<p>ودي فكرة مهمة في الـ logical agents: المعرفة بتزيد مع كل percept، مش بتتغير فجأة. الـ KB بتتراكم، والاستنتاج بيبقى أقوى كل ما المعلومات تزيد.</p>
+<p>لاحظ كمان إن الـ agent بيمشي في اتجاهات محددة (فوق، يمين) عشان يوصل لأبعد نقطة آمنة بأقل عدد خطوات، لأن كل خطوة −1.</p>
+<div class="example"><b>مثال:</b> لو بتفتش مبنى: أوضة آمنة → تفتح الباب اللي جنبها → تلاقيها آمنة → تفتح اللي جنبها. كل أوضة آمنة بتفتحلك أوضتين جداد. ده نفس انتشار الـ OK على الشبكة.</div>
+</div>
+
+<p class="slide-ref">السلايد ٢١ من ٧٠</p>
+<h2>Exploring a wumpus world</h2>
+<blockquote class="slide-quote">Exploring a wumpus world — the agent reaches a square with B, G, S: Breeze, Glitter, Stench. Grab the gold.</blockquote>
+<div class="explain">
+<p><b>الوصول للذهب</b></p>
+<p>آخر مرحلة في القصة: الـ agent وصل لمربع فيه BGS — يعني Breeze و Glitter و Stench في نفس المربع، ومعاهم علامة OK (يعني المربع نفسه آمن من الـ pit، لأن الـ breeze بتيجي من pit جنبه مش فيه).</p>
+<ul>
+<li>G = Glitter: الذهب في نفس المربع اللي هو فيه → القرار الفوري Grab.</li>
+<li>S = Stench: الـ Wumpus جنبه، فالخروج لازم يكون بحرص.</li>
+<li>B = Breeze: لسه فيه pit في الجوار، فمش أي مربع جنبه آمن.</li>
+</ul>
+<p>الدرس: الـ agent بيعرف «فين» الذهب من الـ glitter، لكنه مش شايفه من بعيد. وكل حاسة بتوصله، والـ KB هي اللي بتحوّلها لقرار.</p>
+<div class="example"><b>مثال:</b> لو ماشي في صحراء ولقيت لمعة تحت رجلك، مش محتاج تحفر الصحراء كلها — بتحفر مكان اللمعة. الـ glitter بيقول «هنا بالظبط»، مش «قريب».</div>
+</div>
+
+<p class="slide-ref">السلايد ٢٢ من ٧٠</p>
+<h2>Other tight spots</h2>
+<blockquote class="slide-quote">Other tight spots: Smell in (1,1) ⇒ cannot move. Can use a strategy of coercion: shoot straight ahead. Wumpus was there ⇒ dead ⇒ safe. Wumpus wasn't there ⇒ safe.</blockquote>
+<div class="explain">
+<p><b>مواقف صعبة</b></p>
+<p>السلايد دي بتعرض موقف الـ agent فيه محصور: عنده Smell in (1,1) — يعني ريحة الـ Wumpus في المربع اللي هو فيه، ومعناها إن الوحش في مربع مجاور، والـ agent <b>مش قادر يتحرك</b> بأمان: أي حركة ممكن تكون على الوحش أو على pit.</p>
+<p>الحل اللي السلايد بتقترحه اسمه strategy of coercion — يعني إجبار البيئة على إنها تكشف نفسها: يرمي السهم <b>قدامه على طول</b>.</p>
+<ul>
+<li>لو الـ Wumpus كان قدامه: هيموت → الطريق بقى آمن.</li>
+<li>لو الـ Wumpus مكانش قدامه: برضه آمن، لأن الـ agent عرف إنه مش في الاتجاه ده (وهو خسر السهم بس، −10).</li>
+</ul>
+<p>الفكرة المنطقية: القرار ده بيشتري <b>معلومة</b> مش بس نتيجة. في الحالتين الـ agent بيبقى عارف أكتر من الأول.</p>
+<div class="example"><b>مثال:</b> زي ما تكون واقف قدام بابين ومش عارف أنهي فيه كلب. لو رميت حجر في واحد منهم، الصوت هيقولك. حتى لو الحجرة التانية هي اللي فيها الكلب، إنت كسبت معلومة.</div>
+<p>ملاحظة للامتحان: الـ coercion هنا مش خدعة، دي مقايضة واضحة: بتخسر 10 نقطة عشان تكسب أمان.</p>
+</div>
+<div class="q">
+<p class="q-text">الـ agent شمّ stench في [1,1] ومش قادر يتحرك بأمان. إيه أذكى فعل؟</p>
+<details><summary>الإجابة</summary>
+<div class="answer"><p><b>Shoot</b> في الاتجاه اللي قدامه (strategy of coercion). لو الـ Wumpus كان هناك يموت والطريق يبقى آمن، ولو مكانش هناك يبقى عرف إنه مش هناك — في الحالتين كسب معلومة، وخسر ١٠ نقطة بس.</p></div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ٢٣ من ٧٠</p>
+<h2>Logic in general</h2>
+<blockquote class="slide-quote">Logic in general. Logics are formal languages for representing information such that conclusions can be drawn. Sentences are expressed according to (1) Syntax, which specifies all the sentences that are well formed — e.g. "x+y=4" is well formed, "x4y+= " is not; (2) Semantics, the meaning of sentences, which defines the truth of each sentence with respect to each possible world. In standard logics every sentence is either true or false in each possible world.</blockquote>
+<div class="explain">
+<p>المنطق (logic) هو لغة رسمية (formal language) بنعبّر بيها عن المعلومات بشكل يسمح بسحب نتائج. والـ KB بتتكوّن من sentences مكتوبة باللغة دي.</p>
+<p>وأي لغة منطق ليها حاجتين لازم يتفرقوا:</p>
+<ul>
+<li><b>Syntax</b>: شكل الجملة الصحيحة. إيه اللي ينفع يتكتب وإيه اللي مش ينفع. في الحساب مثلًا x + y = 4 جملة سليمة، لكن x4y+ = مش سليمة.</li>
+<li><b>Semantics</b>: معنى الجملة، وده اللي بيحدد إمتى الجملة true وإمتى false في كل عالم ممكن. في الحساب، x + y = 4 صح في عالم فيه x=2 و y=2، وغلط في عالم فيه x=1 و y=1.</li>
+</ul>
+<p>وفي المنطق القياسي (standard logics) كل جملة لازم تكون إما true أو false في كل عالم — مفيش «بين بين».</p>
+<div class="example"><b>مثال:</b> Syntax زي قواعد النحو: «أنا أكلت التفاحة» جملة سليمة و«أكلت أنا تفاحة ال» مش سليمة. Semantics زي المعنى: الجملة السليمة دي صح لو فعلًا أكلت التفاحة، وغلط لو مجرد بتتكلم.</div>
+</div>
+
+<p class="slide-ref">السلايد ٢٤ من ٧٠</p>
+<h2>Entailment</h2>
+<blockquote class="slide-quote">Entailment: α ⊨ β if and only if, in every model in which α is true, β is also true. E.g. "the football team1 won" and "the football team2 won" entails "either the football team1 won or the football team2 won"; x + y = 4 entails 4 = x + y. Entailment is a relationship between sentences (syntax) that is based on semantics.</blockquote>
+<div class="explain">
+<p>الـ entailment معناها إن جملة بتتبع منطقيًا من جملة تانية. بنكتب:</p>
+<p>α ⊨ β</p>
+<p>ومعناها: α بتستلزم β. والتعريف الرسمي: α ⊨ β لو وفقط لو، في <b>كل</b> عالم (model) فيه α صح، يبقى β كمان صح.</p>
+<p>أمثلة الكتاب: لو الـ KB فيها «الفريق الأول كسب» و«الفريق التاني كسب»، يبقى هي بتستلزم «الفريق الأول كسب <b>أو</b> الفريق التاني كسب». وكمان x + y = 4 بتستلزم 4 = x + y.</p>
+<p>ملاحظة مهمة: الـ entailment علاقة بين <b>الجمل</b> (يعني syntax) لكنها مبنية على <b>المعنى</b> (semantics). يعني مش علاقة شكلية بس، هي شكل + معنى.</p>
+<div class="example"><b>مثال:</b> «أنا في القاهرة» بتستلزم «أنا في مصر». ليه؟ لأن كل عالم أنا فيه في القاهرة، أنا فيه في مصر كمان. مفيش عالم أكون فيه في القاهرة ومش في مصر.</div>
+<p>وخلّي بالك من الاتجاه: α ⊨ β مش زي β ⊨ α. «أنا في مصر» مش بتستلزم «أنا في القاهرة» — ممكن أكون في إسكندرية.</p>
+</div>
+
+<p class="slide-ref">السلايد ٢٥ من ٧٠</p>
+<h2>Models</h2>
+<blockquote class="slide-quote">Models: m is a model of a sentence α if α is true in m. M(α) is the set of all models of α. Then α ⊨ β if and only if M(α) ⊆ M(β).</blockquote>
+<div class="explain">
+<p>الـ model هو عالم كامل ومحدد، بنقدر نحكم فيه على صحة أي جملة. بنقول إن m موديل للجملة α لو α صح في m.</p>
+<p>و M(α) هي مجموعة كل الـ models اللي α صح فيها. وبكده يبقى تعريف الـ entailment بشكل مجموعات:</p>
+<p>α ⊨ β لو وفقط لو M(α) ⊆ M(β)</p>
+<p>يعني كل عالم بيحقق α لازم يكون كمان بيحقق β. وده أوضح طريقة نفكر بيها: بدل ما نقول «بتستلزم»، نقول «مجموعة عوالمها جوه مجموعة عوالم التانية».</p>
+<p>مثال السلايد: α = «الفريق الأول كسب»، و β = «الفريق الأول كسب <b>و</b> الفريق التاني كسب». الشكل بيوضح إن عوالم β (اللي فيها الاتنين كسبوا) جوه عوالم α — لأن اللي كسب الاتنين أكيد كسب الأول.</p>
+<div class="example"><b>مثال:</b> α = «الطالب عنده إنفلونزا»، β = «الطالب مريض». كل عالم فيه إنفلونزا هو عالم فيه مرض، فـ M(α) ⊆ M(β)، يبقى α ⊨ β.</div>
+</div>
+
+<p class="slide-ref">السلايد ٢٦ من ٧٠</p>
+<h2>Entailment in the wumpus world</h2>
+<blockquote class="slide-quote">Entailment in the wumpus world. After detecting nothing in [1,1], moving right, breeze in [2,1]. The agent is interested in whether [1,2], [2,2], [3,1] contain pits. Combined the percepts with the agent's knowledge of the rules of the wumpus world. There are 2³ = 8 possible models.</blockquote>
+<div class="explain">
+<p>نطبّق اللي اتقال على الـ Wumpus world. الموقف: الـ agent حسّ إن [1,1] مفيهاش حاجة، واتحرك لليمين، فحسّ بـ breeze في [2,1].</p>
+<p>السؤال اللي هو عايز يعرف إجابته: هل المربعات اللي جنبه — [1,2] و [2,2] و [3,1] — فيها pits ولا لأ؟ وكل واحد من التلاتة ممكن يكون فيه pit وممكن لأ، فمفيش حاجة محددة من الـ percepts لوحدها.</p>
+<p>فبنضم الـ percepts لقواعد اللعبة (the rules of the Wumpus world)، وده اللي بيولّد المعرفة. عدد الاحتمالات: كل مربع ليه حالتين (فيه pit / مفيش)، وعدد المربعات ٣، يبقى:</p>
+<p>2³ = 8 موديل ممكن</p>
+<p>والـ ٨ موديلات دي هي اللي هنفحصها في السلايدات الجاية، ونشوف الـ KB بتستلزم إيه بالظبط ومش بتستلزم إيه.</p>
+<div class="example"><b>مثال:</b> لو عندك ٣ مفاتيح مش عارف مين فيهم شغال، وكل واحد يا شغال يا لأ، يبقى عندك 2×2×2 = 8 احتمالات. الـ KB بتشتغل بنفس الطريقة: بتعد الاحتمالات وتستبعد اللي بتخالف القواعد.</div>
+</div>
+
+<p class="slide-ref">السلايد ٢٧ من ٧٠</p>
+<h2>Wumpus models</h2>
+<blockquote class="slide-quote">Wumpus models — the eight possible models.</blockquote>
+<div class="explain">
+<p><b>الـ ٨ موديلات</b></p>
+<p>السلايد دي بترسم الـ ٨ موديلات كلها، كل موديل في مربع صغير بيعرض نفس الـ 3×3 اللي حوالين الـ agent، والمربع الأسود معناه pit.</p>
+<p>الفكرة إن كل موديل = «عالم كامل ممكن». واحد منهم فيه pit في [1,2]، واحد فيه في [2,2]، واحد فيه في [3,1]، واحد فيهم اتنين pits، واحد فيهم التلاتة، وواحد مفيهوش أي pit خالص.</p>
+<p>عشان نعرف الـ KB بتقول إيه، بنشيل كل الموديلات اللي بتخالف اللي إحنا عارفينه: لو موديل فيه pit في [1,1] مثلًا، أو موديل مفيهوش pit جنب [2,1] رغم إن فيه breeze — ده موديل مستحيل، فبيتشال.</p>
+<div class="example"><b>مثال:</b> زي ما تكون بتحل لغز سودوكو: فيه ٨ احتمالات للخانة، وكل رقم بتحطه بيشيل احتمالات. اللي بيفضل في الآخر هو الحل.</div>
+<p>ملاحظة: السلايدات ٢٧–٣١ كلها نفس الشكل، والفرق بينهم هو الدايرة الحمرا اللي بتتحرك: الدايرة دي هي الـ KB، يعني الموديلات اللي متوافقة مع اللي عارفه الـ agent.</p>
+</div>
+
+<p class="slide-ref">السلايد ٢٨ من ٧٠</p>
+<h2>Wumpus models</h2>
+<blockquote class="slide-quote">Wumpus models — KB = wumpus-world rules + observations. Now consider α₁ = "There is no pit in [1,2]."</blockquote>
+<div class="explain">
+<p><b>الـ KB بتحتوي ٣ موديلات</b></p>
+<p>بعد ما شيلنا الموديلات المستحيلة، فضلت ٣ موديلات بس. الدايرة الحمرا اللي مكتوب عليها KB بتحتوي التلاتة دول، وتحتها مكتوب:</p>
+<p>KB = wumpus-world rules + observations</p>
+<p>يعني الـ KB مش مجرد ملاحظات، هي قواعد العالم + اللي اتزر + اللي اتشال. الـ ٣ موديلات الباقيين كلهم متوافقين مع كل اللي عارفه الـ agent، ومفيش طريقة يفرّق بينهم دلوقتي.</p>
+<p>وبعد كده السلايد بتقول: «تعالى نشوف α₁ = "There is no pit in [1,2]"». يعني عايزين نختبر جملة معينة: هل المربع [1,2] مفيهوش pit؟</p>
+<p>الاختبار سهل: بص على الـ ٣ موديلات. لو كلهم مفيهمش pit في [1,2]، يبقى الجملة دي صح في كل موديل من موديلات الـ KB، يبقى الـ KB بتستلزمها.</p>
+<div class="example"><b>مثال:</b> لو كل السيناريوهات الممكنة بتقول إن الباب مقفول، يبقى إنت متأكد إنه مقفول، من غير ما تلمسه. ده معنى «الـ KB بتستلزم».</div>
+</div>
+
+<p class="slide-ref">السلايد ٢٩ من ٧٠</p>
+<h2>Wumpus models</h2>
+<blockquote class="slide-quote">Wumpus models — α₁ is true in every model of the KB, so KB ⊨ α₁.</blockquote>
+<div class="explain">
+<p><b>α₁ متحققة في كل موديل</b></p>
+<p>السلايد دي بتكمّل نفس الفحص: بتشوف الـ ٣ موديلات اللي في الدايرة، وفي التلاتة المربع [1,2] مفيهوش pit. يعني α₁ صح في كل موديل من موديلات الـ KB.</p>
+<p>النتيجة:</p>
+<p>KB ⊨ α₁ &nbsp; يعني &nbsp; M(KB) ⊆ M(α₁)</p>
+<p>وبالتالي الـ agent يقدر يتحرك لـ [1,2] وهو مطمن، وده اللي حصل فعلًا في سلايد ١٤ لما اتعلم OK.</p>
+<p>خد بالك من الفرق بين الحاجتين: α₁ مش «مكتوبة» في الـ KB، هي <b>ناتجة</b> عنها. الـ KB فيها القواعد والملاحظات، و α₁ نتيجة استنتاج.</p>
+<div class="example"><b>مثال:</b> الطبيب مش بيحط في الملف «المريض مش عنده كسر». هو كتب «مفيش ألم عند الضغط» و«مفيش تورم»، ومنهم بيستنتج إن مفيش كسر. الاستنتاج مش مخزّن، هو محسوب.</div>
+</div>
+
+<p class="slide-ref">السلايد ٣٠ من ٧٠</p>
+<h2>Wumpus models</h2>
+<blockquote class="slide-quote">Wumpus models — now consider α₂ = "There is no pit in [2,2]."</blockquote>
+<div class="explain">
+<p><b>قبل اختبار α₂</b></p>
+<p>السلايد دي بتمهّد للاختبار التاني: α₂ = "There is no pit in [2,2]". نفس الدايرة الحمرا (نفس الـ ٣ موديلات)، بس الجملة اللي بنختبرها مختلفة.</p>
+<p>الطريقة واحدة: لو كل الموديلات اللي في الدايرة فيها «مفيش pit في [2,2]»، يبقى الـ KB بتستلزمها. لو فيه موديل واحد على الأقل فيه pit في [2,2]، يبقى مش بتستلزمها.</p>
+<p>والسلايد دي بتوريك إن الـ agent عنده فضول يوسّع المنطقة الآمنة، ومش كل فضول بيتحقّق: فيه مربعات هيفضل شاكك فيها.</p>
+<div class="example"><b>مثال:</b> زي ما تسأل: «هل العربية اللي جنبي فيها حد؟» ممكن تكون متأكد، وممكن لأ. الـ KB بتحكم على الأسئلة واحدة واحدة، مش كلها بتتحل.</div>
+</div>
+
+<p class="slide-ref">السلايد ٣١ من ٧٠</p>
+<h2>Wumpus models</h2>
+<blockquote class="slide-quote">Wumpus models — in some models in which KB is true, α₂ is false. Hence, KB does not entail α₂.</blockquote>
+<div class="explain">
+<p><b>KB لا تستلزم α₂</b></p>
+<p>وهنا النتيجة المهمة: α₂ («مفيش pit في [2,2]») <b>مش</b> مستلزمة من الـ KB. ليه؟ لأن فيه موديل من التلاتة اللي في الدايرة فيه pit في [2,2]. يعني فيه عالم متوافق مع كل اللي عارفه الـ agent، وفيه [2,2] فيها pit.</p>
+<p>فالنتيجة المكتوبة على السلايد:</p>
+<p>In some models in which KB is true, α₂ is false. Hence, KB does not entail α₂.</p>
+<p>يعني الـ agent مش مسموح له يتحرك لـ [2,2]، لأن الاحتمال لسه مفتوح. ده اللي بنسميه lack of entailment — مش «غلط»، بس «مش مضمون».</p>
+<div class="example"><b>مثال:</b> لو صاحبك قالك «الفلوس في الدرج أو في الخزنة»، وإنت فتحت الدرج ومفيش، يبقى هي في الخزنة — ده استنتاج. لكن لو لسه مفتحتش، يبقى مش ينفع تقول «هي في الخزنة»، ممكن تكون في الدرج.</div>
+<p>خد بالك: entailment علاقة قوية جدًا. عشان كده الـ logical agent محافظ: مش بيتحرك غير لما الاستنتاج يبقى مضمون.</p>
+</div>
+<div class="q">
+<p class="q-text">ليه KB مش بتستلزم «مفيش pit في [2,2]»؟</p>
+<details><summary>الإجابة</summary>
+<div class="answer"><p>لأن فيه موديل واحد على الأقل من موديلات الـ KB فيه pit في [2,2]. الـ entailment محتاج الجملة تبقى صح في <b>كل</b> الموديلات، مش بعضها. فغياب الـ entailment معناه «مش مضمون»، مش «غلط».</p></div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ٣٢ من ٧٠</p>
+<h2>Chapter 7</h2>
+<blockquote class="slide-quote">Chapter 7 — Logical agents (part 2 of the deck)</blockquote>
+<div class="explain">
+<p><b>Logical agents (بداية الجزء التاني)</b></p>
+<p>الجزء التاني من ملف السلايدات بيبدأ من الأول تاني بالغلاف ده. الترقيم هنا في الملف بتاعي ماشي ١ → ٧٠ على الترتيب، يعني السلايد دي هي الـ ٣٢ في القراية المتصلة، والغلاف ده هو غلاف النص التاني من الملف الأصلي.</p>
+<p>فرصة كويسة نلخّص اللي فات في تلات سطور قبل ما ندخل في المنطق الرسمي:</p>
+<ul>
+<li>الـ agent عنده KB + inference engine، وبيعمل Tell و Ask.</li>
+<li>الـ Wumpus world عالم ناقص المعلومات، فالقرار محتاج استنتاج.</li>
+<li>الاستنتاج مضمون لما KB ⊨ α، وده معناه إن α صح في كل موديل من موديلات الـ KB.</li>
+</ul>
+<div class="example"><b>مثال:</b> تخيّل إنك خلّصت النص الأول وعندك خريطة نصها معروف ونصها لأ. النص التاني هو اللي بيوريك إزاي تحوّل الخريطة دي لصيغة رياضية تحسبها بالورقة والقلم.</div>
+</div>
+
+<p class="slide-ref">السلايد ٣٣ من ٧٠</p>
+<h2>Outline (الجزء التاني)</h2>
+<blockquote class="slide-quote">Outline (part 2): Inference · Propositional logic · Equivalence, validity, satisfiability · Resolution · Forward chaining · Backward chaining · Effective propositional model checking</blockquote>
+<div class="explain">
+<p>نفس أجندة الشابتر، بس المرة دي بنركّز على اللي جاي:</p>
+<ul>
+<li>Inference — الفرق بين إن الجملة <b>بتتبع</b> من الـ KB، وإننا <b>نلاقيها</b> بالحساب.</li>
+<li>Propositional logic — syntax و semantics و truth tables.</li>
+<li>Equivalence, validity, satisfiability — التلاتة اللي بيتبني عليهم كل حاجة.</li>
+<li>Resolution — قاعدة استنتاج واحدة كفاية، بشرط نحوّل الـ CNF الأول.</li>
+<li>Forward chaining و backward chaining — طريقتين سريعتين على شكل خاص اسمه Horn form.</li>
+<li>Effective propositional model checking — طرق أذكى من تجربة كل الموديلات.</li>
+</ul>
+<p>اللي فات كان «إيه هو المنطق»، واللي جاي «إزاي نستخدمه بالكود».</p>
+</div>
+
+<p class="slide-ref">السلايد ٣٤ من ٧٠</p>
+<h2>Inference</h2>
+<blockquote class="slide-quote">Inference: sentence α can be derived from the knowledge base KB by inference procedure i. KB: All men are mortal. KB: Ali is a man. Inference derives: Ali is mortal. Entailment vs inference: the consequences of KB are a haystack; sentence α is a needle. Entailment — the needle is in the haystack. Inference — finding the needle.</blockquote>
+<div class="explain">
+<p>الـ inference هي إننا نطلع جملة من الـ KB بإجراء حسابي (inference procedure). بنكتب:</p>
+<p>KB ⊢ᵢ α</p>
+<p>ومعناها: الجملة α اتطلعت من الـ KB بالإجراء i.</p>
+<p>مثال السلايد: الـ KB فيها «كل الناس بتموت» (All men are mortal) و«علي إنسان» (Ali is a man)، فالاستنتاج بيطلّع «علي بيموت» (Ali is mortal).</p>
+<p>والفرق بين entailment و inference زي الفرق بين البحث واللقاء:</p>
+<ul>
+<li>Entailment: الإبرة <b>موجودة</b> في الكومة القش — الجملة بتتبع فعلًا من الـ KB.</li>
+<li>Inference: إنك <b>تلاقي</b> الإبرة — الإجراء اللي بيوصلها.</li>
+</ul>
+<div class="example"><b>مثال:</b> الكتاب بيقولك إن في آية في صفحة معينة — ده entailment. إنك تفتح الصفحة وتدوّر وتلاقيها — ده inference. الـ inference محتاج يكون sound و complete عشان يبقى مضمون.</div>
+</div>
+
+<p class="slide-ref">السلايد ٣٥ من ٧٠</p>
+<h2>Propositional logic: Syntax</h2>
+<blockquote class="slide-quote">Propositional logic: Syntax. The proposition symbols P1 and P2 represent sentences that can be either true or false. Example: P1: It is raining; P2: The ground is wet. If S is a sentence, ¬S is a sentence (negation). If S1 and S2 are sentences, S1 ∧ S2 is a sentence (conjunction); S1 ∨ S2 is a sentence (disjunction); S1 ⇒ S2 is a sentence (implication); S1 ⇔ S2 is a sentence (biconditional).</blockquote>
+<div class="explain">
+<p>الـ propositional logic هي أبسط منطق، وبتوضح الأفكار الأساسية كلها. المكونات: رموز (proposition symbols) زي P1 و P2، وكل رمز معناه جملة إما true أو false.</p>
+<p>مثال الكتاب: P1 = «الدنيا بتمطر»، P2 = «الأرض مبتلة».</p>
+<p>وقواعد بناء الجمل:</p>
+<ul>
+<li>لو S جملة، يبقى ¬S جملة (negation).</li>
+<li>لو S1 و S2 جملتين، يبقى S1 ∧ S2 جملة (conjunction = و).</li>
+<li>و S1 ∨ S2 جملة (disjunction = أو).</li>
+<li>و S1 ⇒ S2 جملة (implication = لو ... يبقى).</li>
+<li>و S1 ⇔ S2 جملة (biconditional = لو وفقط لو).</li>
+</ul>
+<div class="example"><b>مثال:</b> P = «أنا ذاكرت»، Q = «أنا نجحت». يبقى P ⇒ Q = لو ذاكرت يبقى نجحت، و P ∧ ¬Q = ذاكرت ومانجحتش، و ¬P ∨ Q معناها نفس معنى P ⇒ Q بالظبط.</div>
+</div>
+
+<p class="slide-ref">السلايد ٣٦ من ٧٠</p>
+<h2>Propositional logic: Semantics</h2>
+<blockquote class="slide-quote">Propositional logic: Semantics. ¬S is true iff S is false. S1 ∧ S2 is true iff S1 is true and S2 is true. S1 ∨ S2 is true iff S1 is true or S2 is true. S1 ⇒ S2 is true iff S1 is false or S2 is true, i.e. is false iff S1 is true and S2 is false. S1 ⇔ S2 is true iff S1 ⇒ S2 is true and S2 ⇒ S1 is true.</blockquote>
+<div class="explain">
+<p>الـ semantics هي قواعد تحديد الصدق والكذب بالنسبة لموديل m:</p>
+<ul>
+<li>¬S صح لو وفقط لو S غلط.</li>
+<li>S1 ∧ S2 صح لو وفقط لو الاتنين صح.</li>
+<li>S1 ∨ S2 صح لو وفقط لو واحد منهم على الأقل صح (والاتنين كمان مقبول).</li>
+<li>S1 ⇒ S2 صح لو وفقط لو S1 غلط <b>أو</b> S2 صح. يعني هي غلط في حالة واحدة بس: S1 صح و S2 غلط.</li>
+<li>S1 ⇔ S2 صح لو وفقط لو الاتنين ليهم نفس القيمة.</li>
+</ul>
+<p>أهم نقطة في السلايد واللي بتغلّب الطلبة: S1 ⇒ S2 مش شرط يكون فيه علاقة سبب ونتيجة. لو S1 غلط، الجملة كلها صح مهما كان S2.</p>
+<div class="example"><b>مثال:</b> «لو أنا بقيت مليونير يبقى هجيب جزيرة». لو منبقيتش مليونير، الجملة مش كدبة، حتى لو مجيبتش جزيرة. عشان كده الـ implication صح لما الشرط يبقى غلط.</div>
+</div>
+
+<p class="slide-ref">السلايد ٣٧ من ٧٠</p>
+<h2>Truth tables for connectives</h2>
+<blockquote class="slide-quote">Truth tables for connectives: P, Q, ¬P, P ∧ Q, P ∨ Q, P ⇒ Q, P ⇔ Q.</blockquote>
+<div class="explain">
+<p>الـ truth table هي أسهل طريقة نحسب بيها قيمة أي جملة في كل الاحتمالات. مع رمزين P و Q عندنا 2² = 4 صفوف:</p>
+<table>
+<tr><th>P</th><th>Q</th><th>¬P</th><th>P ∧ Q</th><th>P ∨ Q</th><th>P ⇒ Q</th><th>P ⇔ Q</th></tr>
+<tr><td>F</td><td>F</td><td>T</td><td>F</td><td>F</td><td>T</td><td>T</td></tr>
+<tr><td>F</td><td>T</td><td>T</td><td>F</td><td>T</td><td>T</td><td>F</td></tr>
+<tr><td>T</td><td>F</td><td>F</td><td>F</td><td>T</td><td>F</td><td>F</td></tr>
+<tr><td>T</td><td>T</td><td>F</td><td>T</td><td>T</td><td>T</td><td>T</td></tr>
+</table>
+<p>اقرا الجدول بالراحه وبص على عمود P ⇒ Q: فيه F واحدة بس، في الصف اللي P صح و Q غلط. و عمود P ⇔ Q فيه T لما الاتنين متساويين بس.</p>
+<p>وفي السلايد جدول فاضي تحت عشان تملاها بإيدك — املاها مرة من دماغك قبل ما تبص فوق.</p>
+<div class="example"><b>مثال:</b> P = «الامتحان سهل»، Q = «أنا هنجح». الصف التالت (P صح و Q غلط) هو الحالة اللي P ⇒ Q فيها غلط: الامتحان سهل وأنا مانجحتش.</div>
+</div>
+<div class="q">
+<p class="q-text">لو P غلط و Q صح، إيه قيمة P ⇒ Q و P ⇔ Q؟</p>
+<details><summary>الإجابة</summary>
+<div class="answer">
+<div class="tbl-scroll"><table dir="ltr">
+<thead><tr><th>P</th><th>Q</th><th>P ⇒ Q</th><th>P ⇔ Q</th></tr></thead>
+<tbody>
+<tr><td class="num">F</td><td class="num">F</td><td class="num">T</td><td class="num">T</td></tr>
+<tr class="hl"><td class="num">F</td><td class="num">T</td><td class="num">T</td><td class="num">F</td></tr>
+<tr><td class="num">T</td><td class="num">F</td><td class="num">F</td><td class="num">F</td></tr>
+<tr><td class="num">T</td><td class="num">T</td><td class="num">T</td><td class="num">T</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>رمزين، يبقى ٢² = ٤ صفوف. الصف المطلوب هو اللي فيه P = F و Q = T (الصف المظلل).</li>
+<li>عمود P ⇒ Q: الـ implication بتبقى F في حالة واحدة بس (P صح و Q غلط)، وهنا P غلط، يبقى <b>T</b>.</li>
+<li>عمود P ⇔ Q: بتصح لما القيمتين متساويتين. هنا مختلفتين، يبقى <b>F</b>.</li>
+</ol>
+<p class="final"><span class="f-lbl">النتيجة</span><b>P ⇒ Q = true</b> و<b>P ⇔ Q = false</b> — الشرط نفسه غلط، فالـ implication مش بتتكسر.</p>
+</div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ٣٨ من ٧٠</p>
+<h2>Logical equivalence</h2>
+<blockquote class="slide-quote">Logical equivalence: α ≡ β if and only if α ⊨ β and β ⊨ α. (α ∧ β) ≡ (β ∧ α) commutativity of ∧; (α ∨ β) ≡ (β ∨ α) commutativity of ∨; ((α ∧ β) ∧ γ) ≡ (α ∧ (β ∧ γ)) associativity of ∧; ((α ∨ β) ∨ γ) ≡ (α ∨ (β ∨ γ)) associativity of ∨; ¬(¬α) ≡ α double-negation elimination; (α ⇒ β) ≡ (¬β ⇒ ¬α) contraposition; (α ⇒ β) ≡ (¬α ∨ β) implication elimination; (α ⇔ β) ≡ ((α ⇒ β) ∧ (β ⇒ α)) biconditional elimination; ¬(α ∧ β) ≡ (¬α ∨ ¬β) De Morgan; ¬(α ∨ β) ≡ (¬α ∧ ¬β) De Morgan; (α ∧ (β ∨ γ)) ≡ ((α ∧ β) ∨ (α ∧ γ)) distributivity of ∧ over ∨; (α ∨ (β ∧ γ)) ≡ ((α ∨ β) ∧ (α ∨ γ)) distributivity of ∨ over ∧.</blockquote>
+<div class="explain">
+<p>جملتين logically equivalent لو ليهم نفس القيمة في كل الموديلات:</p>
+<p>α ≡ β لو وفقط لو α ⊨ β و β ⊨ α</p>
+<p>والقوانين اللي على السلايد هي أدوات الشغل كله:</p>
+<ul>
+<li><b>Commutativity</b>: (α ∧ β) ≡ (β ∧ α) و (α ∨ β) ≡ (β ∨ α) — الترتيب مش مهم.</li>
+<li><b>Associativity</b>: ((α ∧ β) ∧ γ) ≡ (α ∧ (β ∧ γ)) — القوسين مش مهمين مع نفس الوصلة.</li>
+<li><b>Double negation</b>: ¬(¬α) ≡ α.</li>
+<li><b>Contraposition</b>: (α ⇒ β) ≡ (¬β ⇒ ¬α).</li>
+<li><b>Implication elimination</b>: (α ⇒ β) ≡ (¬α ∨ β) — دي أهم واحدة عمليًا.</li>
+<li><b>Biconditional elimination</b>: (α ⇔ β) ≡ ((α ⇒ β) ∧ (β ⇒ α)).</li>
+<li><b>De Morgan</b>: ¬(α ∧ β) ≡ (¬α ∨ ¬β) و ¬(α ∨ β) ≡ (¬α ∧ ¬β).</li>
+<li><b>Distributivity</b>: (α ∧ (β ∨ γ)) ≡ ((α ∧ β) ∨ (α ∧ γ)) و (α ∨ (β ∧ γ)) ≡ ((α ∨ β) ∧ (α ∨ γ)).</li>
+</ul>
+<div class="example"><b>مثال:</b> خد P ⇒ Q وحوّلها: ¬P ∨ Q. وبـ De Morgan: ¬(P ∧ ¬Q). التلاتة نفس المعنى، والتاني هو اللي هنستخدمه في الـ CNF.</div>
+</div>
+
+<p class="slide-ref">السلايد ٣٩ من ٧٠</p>
+<h2>Validity and satisfiability</h2>
+<blockquote class="slide-quote">A sentence is valid if it is true in all models, e.g. True, A ∨ ¬A, A ⇒ A, (A ∧ (A ⇒ B)) ⇒ B. KB ⊨ α if and only if (KB ⇒ α) is valid (deduction theorem). A sentence is satisfiable if it is true in some model, e.g. A ∨ B, C. A sentence is unsatisfiable if it is true in no models, e.g. A ∧ ¬A. KB ⊨ α if and only if (KB ∧ ¬α) is unsatisfiable — prove α by reductio ad absurdum.</blockquote>
+<div class="explain">
+<p>تلات مفاهيم بيتلخبطوا، والفرق بينهم هو الفرق بين درجات الامتحان:</p>
+<ul>
+<li>الجملة <b>الصحيحة دايمًا</b> (valid): صح في <b>كل</b> الموديلات. أمثلة: True و A ∨ ¬A و A ⇒ A و (A ∧ (A ⇒ B)) ⇒ B.</li>
+<li>الجملة <b>القابلة للصدق</b> (satisfiable): صح في <b>بعض</b> الموديلات على الأقل. أمثلة: A ∨ B أو C لوحدها.</li>
+<li>الجملة <b>المستحيلة</b> (unsatisfiable): غلط في <b>كل</b> الموديلات. مثال: A ∧ ¬A.</li>
+</ul>
+<p>والربط بالاستنتاج (وده اللي بيتسأل عليه):</p>
+<ul>
+<li><b>Deduction theorem</b>: KB ⊨ α لو وفقط لو (KB ⇒ α) صحيحة في كل الموديلات (valid).</li>
+<li><b>Reductio ad absurdum</b>: KB ⊨ α لو وفقط لو (KB ∧ ¬α) unsatisfiable. يعني نفترض إن اللي عايزين نثبته غلط، ونشوف هيحصل تناقض — لو حصل، يبقى هو صح.</li>
+</ul>
+<div class="example"><b>مثال:</b> لو قلت «كل الطلبة نجحوا» وواحد قالك «مستحيل»، ممكن تثبت كلامك بأنك تفترض إن فيه طالب رسب، وتوريه إن الافتراض ده بيخالف اللي إحنا عارفينه. ده بالظبط reductio ad absurdum.</div>
+</div>
+<div class="q">
+<p class="q-text">هل (A ∧ (A ⇒ B)) ⇒ B صحيحة دايمًا (valid) ولا satisfiable بس؟</p>
+<details><summary>الإجابة</summary>
+<div class="answer">
+<div class="tbl-scroll"><table dir="ltr">
+<thead><tr><th>A</th><th>B</th><th>A ⇒ B</th><th>A ∧ (A ⇒ B)</th><th>(A ∧ (A ⇒ B)) ⇒ B</th></tr></thead>
+<tbody>
+<tr><td class="num">F</td><td class="num">F</td><td class="num">T</td><td class="num">F</td><td class="num">T</td></tr>
+<tr><td class="num">F</td><td class="num">T</td><td class="num">T</td><td class="num">F</td><td class="num">T</td></tr>
+<tr><td class="num">T</td><td class="num">F</td><td class="num">F</td><td class="num">F</td><td class="num">T</td></tr>
+<tr><td class="num">T</td><td class="num">T</td><td class="num">T</td><td class="num">T</td><td class="num">T</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>متغيرين، يبقى ٤ صفوف تغطي كل احتمالات A و B.</li>
+<li>عمود A ⇒ B: F في صف واحد بس (A صح و B غلط).</li>
+<li>عمود A ∧ (A ⇒ B): T في الصف اللي فيه A صح و A ⇒ B صح — الصف الأخير بس.</li>
+<li>العمود الأخير: لما الـ antecedent يبقى F الجملة كلها T، ولما يبقى T (الصف الأخير) يكون B كمان T، فالنتيجة T.</li>
+</ol>
+<p class="final"><span class="f-lbl">النتيجة</span><b>valid</b> — العمود الأخير كله T، يبقى الجملة صح في كل الموديلات. ودي بالظبط صيغة modus ponens.</p>
+</div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ٤٠ من ٧٠</p>
+<h2>Resolution</h2>
+<blockquote class="slide-quote">Resolution. Conjunctive Normal Form (CNF — universal): conjunction of disjunctions of literals, i.e. clauses. E.g. (A ∨ ¬B) ∧ (B ∨ ¬C ∨ ¬D). Example: P1,3 ∨ P2,2, and ¬P2,2, therefore P1,3. Resolution is sound (never derives a logically incorrect conclusion) and complete (if a conclusion can be derived, resolution can find it).</blockquote>
+<div class="explain">
+<p>الـ resolution هي قاعدة استنتاج واحدة بتكفي للتلاتة اللي فاتوا. لكن قبلها لازم الجملة تبقى في صيغة اسمها Conjunctive Normal Form (CNF):</p>
+<p>CNF = conjunction of disjunctions of literals</p>
+<p>يعني «و» بين أقواس، وكل قوس جواه «أو» بين رموز أو نفي رموز. كل قوس اسمه clause، وكل رمز أو نفي رمز اسمه literal. مثال: (A ∨ ¬B) ∧ (B ∨ ¬C ∨ ¬D).</p>
+<p>والقاعدة نفسها بسيطة: لو عندك P1,3 ∨ P2,2 وعندك كمان ¬P2,2، يبقى لازم P1,3. لأن P2,2 مستحيل، فالفاضل هو التاني.</p>
+<p>والسلايد بتقول حاجتين مهمين عن الـ resolution:</p>
+<ul>
+<li><b>Sound</b>: مش بتطلّع نتيجة غلط أبدًا.</li>
+<li><b>Complete</b>: لو فيه نتيجة ينفع تتطلع، هي هتلاقيها.</li>
+</ul>
+<div class="example"><b>مثال:</b> عندك «الجواب في الدرج أو الخزنة»، وعندك «الدرج فاضي» (يعني مش في الدرج). يبقى الجواب في الخزنة. ده resolution بالمعنى الحرفي.</div>
+</div>
+
+<p class="slide-ref">السلايد ٤١ من ٧٠</p>
+<h2>Conversion to CNF</h2>
+<blockquote class="slide-quote">Conversion to CNF: B1,1 ⇔ (P1,2 ∨ P2,1). 1. Eliminate ⇔, replacing α ⇔ β with (α ⇒ β) ∧ (β ⇒ α). 2. Eliminate ⇒, replacing α ⇒ β with ¬α ∨ β. 3. Move ¬ inwards using De Morgan's rules and double-negation. 4. Apply distributivity law (∨ over ∧) and flatten.</blockquote>
+<div class="explain">
+<p>مثال السلايد: نحوّل B1,1 ⇔ (P1,2 ∨ P2,1) — يعني «فيه breeze في [1,1] لو وفقط لو فيه pit في [1,2] أو [2,1]». أربع خطوات بالترتيب:</p>
+<p><b>١) شيل الـ ⇔</b> بقانون (α ⇔ β) ≡ (α ⇒ β) ∧ (β ⇒ α):</p>
+<p>(B1,1 ⇒ (P1,2 ∨ P2,1)) ∧ ((P1,2 ∨ P2,1) ⇒ B1,1)</p>
+<p><b>٢) شيل الـ ⇒</b> بقانون (α ⇒ β) ≡ (¬α ∨ β):</p>
+<p>(¬B1,1 ∨ P1,2 ∨ P2,1) ∧ (¬(P1,2 ∨ P2,1) ∨ B1,1)</p>
+<p><b>٣) دخّل النفي لجوه</b> بـ De Morgan و double negation:</p>
+<p>(¬B1,1 ∨ P1,2 ∨ P2,1) ∧ ((¬P1,2 ∧ ¬P2,1) ∨ B1,1)</p>
+<p><b>٤) وزّع الـ ∨ على الـ ∧</b> (distributivity) وسطّح:</p>
+<p>(¬B1,1 ∨ P1,2 ∨ P2,1) ∧ (¬P1,2 ∨ B1,1) ∧ (¬P2,1 ∨ B1,1)</p>
+<div class="example"><b>مثال:</b> نفس الخطوات زي ما تفكّك معادلة: شيل التكافؤ، بعدين شيل اللو، بعدين نزّل النفي، وأخيرًا وزّع. الترتيب مش اختياري — كل خطوة بتحضّر اللي بعدها.</div>
+</div>
+<div class="q">
+<p class="q-text">حوّل (A ∨ B) ⇒ C لـ CNF.</p>
+<details><summary>الإجابة</summary>
+<div class="answer"><p>شيل الـ ⇒: ¬(A ∨ B) ∨ C. بعدين De Morgan: (¬A ∧ ¬B) ∨ C. بعدين وزّع: <b>(¬A ∨ C) ∧ (¬B ∨ C)</b>.</p></div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ٤٢ من ٧٠</p>
+<h2>Resolution algorithm</h2>
+<blockquote class="slide-quote">function PL-Resolution(KB, α) returns true or false — clauses ← the set of clauses in the CNF representation of KB ∧ ¬α; loop: for each Ci, Cj in clauses do resolvents ← PL-Resolve(Ci, Cj); if resolvents contains the empty clause then return true; new ← new ∪ resolvents; if new ⊆ clauses then return false; clauses ← clauses ∪ new.</blockquote>
+<div class="explain">
+<p>الخوارزمية دي بتشتغل بـ proof by contradiction: عايزين نثبت KB ⊨ α، فنشوف هل KB ∧ ¬α unsatisfiable.</p>
+<pre><code>function PL-Resolution(KB, α) returns true or false
+  clauses ← the set of clauses in the CNF representation of KB ∧ ¬α
+  new ← { }
+  loop do
+    for each Ci, Cj in clauses do
+      resolvents ← PL-Resolve(Ci, Cj)
+      if resolvents contains the empty clause then return true
+      new ← new ∪ resolvents
+    if new ⊆ clauses then return false
+    clauses ← clauses ∪ new</code></pre>
+<p>نقراها: نحوّل KB ∧ ¬α لـ CNF، بعدين نبدأ نعمل resolve بين كل زوج clauses. لو طلع empty clause (القوس الفاضي، ومعناه تناقض) يبقى true — الـ KB بتستلزم α.</p>
+<p>ولو لفينا على كل الأزواج ومطلعش حاجة جديدة (new ⊆ clauses)، يبقى false — مش مستلزمة.</p>
+<div class="example"><b>مثال:</b> زي ما تجمع كل المعلومات وتبدأ تشيل الاحتمالات المستحيلة لحد ما توصل لتناقض واضح. لو وصلت لتناقض، يبقى افتراضك (¬α) كان غلط، يبقى α صح.</div>
+</div>
+
+<p class="slide-ref">السلايد ٤٣ من ٧٠</p>
+<h2>Resolution example</h2>
+<blockquote class="slide-quote">Resolution example. KB = (B1,1 ⇔ (P1,2 ∨ P2,1)) ∧ ¬B1,1, α = ¬P1,2. The third and fourth clauses on the top row combine to yield ¬P1,2, which is then resolved with P1,2 to yield the empty clause, meaning that the query is proven.</blockquote>
+<div class="explain">
+<p>المثال: KB = (B1,1 ⇔ (P1,2 ∨ P2,1)) ∧ ¬B1,1، والاستعلام α = ¬P1,2. يعني إحنا عارفين إن مفيش breeze في [1,1]، وعايزين نثبت إن مفيش pit في [1,2].</p>
+<p>الـ clauses بعد التحويل لـ CNF (من السلايد اللي فاتت) بلسان ¬B1,1:</p>
+<ol>
+<li>¬B1,1 ∨ P1,2 ∨ P2,1</li>
+<li>¬P1,2 ∨ B1,1</li>
+<li>¬P2,1 ∨ B1,1</li>
+<li>¬B1,1</li>
+</ol>
+<p>وبنضيف نفي الاستعلام ¬α = P1,2، ودلوقتي نعمل resolve:</p>
+<ul>
+<li>(¬P1,2 ∨ B1,1) + (P1,2) ← B1,1</li>
+<li>(B1,1) + (¬B1,1) ← empty clause</li>
+</ul>
+<p>التناقض حصل، يبقى الافتراض P1,2 غلط، يبقى ¬P1,2 صح. يعني الـ KB بتستلزم ¬P1,2.</p>
+<div class="example"><b>مثال:</b> نفس فكرة «مستحيل يكون فيه pit وإحنا عارفين إن مفيش breeze» — أي محاولة تفترض العكس بتوصل لتناقض في خطوتين.</div>
+</div>
+<div class="q">
+<p class="q-text">عايزين نثبت ¬P1,2 بالـ resolution. إيه أول حاجة بنضيفها للـ clauses؟</p>
+<details><summary>الإجابة</summary>
+<div class="answer"><p>بنضيف نفي المطلوب: ¬α = <b>P1,2</b>. بعد كده (¬P1,2 ∨ B1,1) مع (P1,2) بتطلع B1,1، و B1,1 مع (¬B1,1) بتطلع empty clause ← يبقى الاستعلام صحيح.</p></div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ٤٤ من ٧٠</p>
+<h2>Forward and backward chaining — Horn form</h2>
+<blockquote class="slide-quote">Forward and backward chaining. Horn form (restricted): KB = conjunction of Horn clauses. Horn clause: a disjunction of literals with at most one positive literal — a proposition symbol, or (conjunction of symbols) ⇒ symbol. E.g. C ∧ (B ⇒ A) ∧ (C ∧ D ⇒ B). Modus Ponens (complete for Horn KBs): α1, …, αn, α1 ∧ … ∧ αn ⇒ β ⊢ β. Can be used with forward chaining or backward chaining; these algorithms run in linear time.</blockquote>
+<div class="explain">
+<p>الـ Horn form صيغة مقيدة من المنطق، بتخلّي الاستنتاج سريع جدًا. التعريف:</p>
+<ul>
+<li>KB = conjunction من Horn clauses.</li>
+<li>Horn clause = قوس (disjunction من literals) فيه <b>على الأكثر</b> literal موجب واحد.</li>
+</ul>
+<p>وشكل الـ Horn clause بيطلع في صورتين بس: يا رمز لوحده (proposition symbol)، يا (conjunction of symbols) ⇒ symbol — يعني شروط على الشمال ونتيجة واحدة على اليمين.</p>
+<p>مثال: C ∧ (B ⇒ A) ∧ (C ∧ D ⇒ B) — كل واحد فيهم عنده نتيجة واحدة بس.</p>
+<p>والقاعدة اللي بنستخدمها اسمها Modus Ponens، وهي كاملة (complete) للـ Horn KBs:</p>
+<p>α1, …, αn, &nbsp; α1 ∧ … ∧ αn ⇒ β &nbsp; ⊢ &nbsp; β</p>
+<p>يعني لو عندي كل الشروط صح، وعندي القاعدة اللي بتقول لو الشروط دي صح يبقى β، يبقى β صح. والقاعدة دي تنفع مع forward أو backward chaining، والاتنين بيشتغلوا في وقت linear.</p>
+<div class="example"><b>مثال:</b> «لو عندك تذكرة و جواز يبقى تدخل». عندك تذكرة و جواز ← تدخل. مفيش أي لف ودوران، ده modus ponens.</div>
+</div>
+
+<p class="slide-ref">السلايد ٤٥ من ٧٠</p>
+<h2>Forward chaining</h2>
+<blockquote class="slide-quote">Forward chaining: fire any rule whose premises are satisfied in the KB, add its conclusion to the KB, until the query is found. P ⇒ Q; L ∧ M ⇒ P; B ∧ L ⇒ M; A ∧ P ⇒ L; A ∧ B ⇒ L; A; B.</blockquote>
+<div class="explain">
+<p>فكرة الـ forward chaining: ابدأ من الحقائق اللي عندك، وكل قاعدة شروطها بقت متحققة (premises satisfied)، ضيف نتيجتها للـ KB، وكرّر لحد ما تلاقي الـ query.</p>
+<p>والقواعد اللي في المثال:</p>
+<pre><code>P ⇒ Q
+L ∧ M ⇒ P
+B ∧ L ⇒ M
+A ∧ P ⇒ L
+A ∧ B ⇒ L
+A
+B</code></pre>
+<p>الـ A و B حقائق معروفة من الأول. والهدف (الـ query) هو Q. والشكل اللي على السلايد رسمة للقواعد دي: كل سهم جاي من الشروط للنتيجة، وفوق كل سهم رقم = عدد الشروط اللي لسه ناقصة.</p>
+<p>أهم فكرة: الأرقام دي هي الـ count. لما الـ count يوصل صفر، يبقى القاعدة بقت جاهزة والنتيجة تتضاف.</p>
+<div class="example"><b>مثال:</b> زي ما تكون بتسلّي طلبات: عندك مية وخضار (حقائق)، والقاعدة «لو عندك مية وخضار يبقى تعمل شوربة». أول ما الشروط تكتمل، الشوربة بقت موجودة، وبقت هي نفسها شرط لأكلة تانية.</div>
+</div>
+
+<p class="slide-ref">السلايد ٤٦ من ٧٠</p>
+<h2>Forward chaining algorithm</h2>
+<blockquote class="slide-quote">function PL-FC-Entails?(KB, q) — local variables: count (indexed by clause, initially the number of premises), inferred (indexed by symbol, initially false), agenda (a list of symbols, initially the symbols known in KB). while agenda is not empty do p ← Pop(agenda); unless inferred[p] do inferred[p] ← true; for each Horn clause c in whose premise p appears do decrement count[c]; if count[c] = 0 then do if Head[c] = q then return true; Push(Head[c], agenda). return false.</blockquote>
+<div class="explain">
+<pre><code>function PL-FC-Entails?(KB, q) returns true or false
+  local variables: count, a table indexed by clause, initially the number of premises
+                   inferred, a table indexed by symbol, each entry initially false
+                   agenda, a list of symbols, initially the symbols known in KB
+  while agenda is not empty do
+    p ← Pop(agenda)
+    unless inferred[p] do
+      inferred[p] ← true
+      for each Horn clause c in whose premise p appears do
+        decrement count[c]
+        if count[c] = 0 then do
+          if Head[c] = q then return true
+          Push(Head[c], agenda)
+  return false</code></pre>
+<p>التلات متغيرات اللي لازم تفهمهم:</p>
+<ul>
+<li>count: لكل قاعدة، عدد الشروط اللي لسه مش متحققة.</li>
+<li>inferred: لكل رمز، هل عرفناه خلاص ولا لأ (عشان مش نعدّه مرتين).</li>
+<li>agenda: طابور الرموز اللي عايزين نعالجها. بيبدأ بالحقائق المعروفة.</li>
+</ul>
+<p>الخوارزمية: خد رمز من الـ agenda، لو متعالجش قبل كده علّمه inferred، وبعدين قلّل الـ count لكل قاعدة الرمز ده شرط فيها. لو count وصل صفر، القاعدة جاهزة: لو نتيجتها هي الـ q يبقى true، وإلا ضيف النتيجة للـ agenda وكمّل.</p>
+<div class="example"><b>مثال:</b> زي ما تكون بتفتح أبواب بمفاتيح: كل مفتاح بتلاقيه بيفتح باب، والباب بيدي مفتاح جديد. الـ agenda هي جيبك، و count هو عدد الأقفال الفاضلة على كل باب.</div>
+</div>
+
+<p class="slide-ref">السلايد ٤٧ من ٧٠</p>
+<h2>Forward chaining example</h2>
+<blockquote class="slide-quote">Forward chaining example — initial counts: Q = 1, P = 2, M = 2, L = 2, L = 2; A and B are known.</blockquote>
+<div class="explain">
+<p><b>الحالة الأولى</b></p>
+<p>بنبدأ من الصفر. الحقائق المعروفة: A و B. والأرقام على الأسهم هي الـ count لكل قاعدة:</p>
+<ul>
+<li>P ⇒ Q: محتاج شرط واحد (P) → count = 1.</li>
+<li>L ∧ M ⇒ P: شرطين → count = 2.</li>
+<li>B ∧ L ⇒ M: شرطين → count = 2.</li>
+<li>A ∧ P ⇒ L: شرطين → count = 2.</li>
+<li>A ∧ B ⇒ L: شرطين → count = 2.</li>
+</ul>
+<p>لاحظ إن L ليها قاعدتين مختلفتين بيوصلوا لنفس النتيجة، وكل قاعدة ليها count لوحدها. ده مش خطأ — القاعدتين بديلين، وأي واحدة منهم تكفي.</p>
+<div class="example"><b>مثال:</b> زي ما يكون عندك طريقتين توصل بيها للشغل: المترو أو الأتوبيس. أي واحدة منهم توصلك، ومش لازم الاتنين.</div>
+</div>
+
+<p class="slide-ref">السلايد ٤٨ من ٧٠</p>
+<h2>Forward chaining example</h2>
+<blockquote class="slide-quote">Forward chaining example — A is used: the counts of A ∧ P ⇒ L and A ∧ B ⇒ L drop to 1.</blockquote>
+<div class="explain">
+<p><b>استخدام A</b></p>
+<p>الخطوة الأولى في الـ agenda: الرمز A. بما إنه حقيقة معروفة، بنعلّمه inferred، وبعدين نلف على كل قاعدة A شرط فيها ونقلّل الـ count:</p>
+<ul>
+<li>A ∧ P ⇒ L: 2 → 1.</li>
+<li>A ∧ B ⇒ L: 2 → 1.</li>
+</ul>
+<p>مفيش قاعدة وصلت صفر، يبقى مفيش نتيجة جديدة تتضاف. وده طبيعي: لسه محتاجين الشرط التاني في كل قاعدة.</p>
+<p>النقطة اللي بتتسأل: الـ count بيقل لما الشرط يتحقق، مش لما القاعدة تكتمل. وده اللي بيخلي الخوارزمية سريعة — كل حقيقة بتتناول مرة واحدة.</p>
+<div class="example"><b>مثال:</b> زي ما تكون بتجهّز شاي: عندك مية (شرط اتحقق)، لسه محتاج الشاي والسكر. العدد نزل من ٣ لـ ٢، بس الشاي لسه مش جاهز.</div>
+</div>
+
+<p class="slide-ref">السلايد ٤٩ من ٧٠</p>
+<h2>Forward chaining example</h2>
+<blockquote class="slide-quote">Forward chaining example — B is used: A ∧ B ⇒ L reaches 0, so L is added.</blockquote>
+<div class="explain">
+<p><b>استخدام B</b></p>
+<p>الخطوة التانية: الرمز B من الـ agenda. نعلّمه inferred ونقلّل الـ count في كل قاعدة B شرط فيها:</p>
+<ul>
+<li>B ∧ L ⇒ M: 2 → 1.</li>
+<li>A ∧ B ⇒ L: 1 → 0 ← القاعدة دي بقت جاهزة!</li>
+</ul>
+<p>لما count وصل صفر في A ∧ B ⇒ L، يبقى نتيجتها L بقت حقيقة. فبنضيف L للـ agenda (لو مش موجودة) ونكمّل.</p>
+<p>خد بالك: الـ L التانية (A ∧ P ⇒ L) لسه count = 1، ومش مهم — أي قاعدة توصل صفر بتضيف النتيجة، والنتيجة نفسها مش بتتضاعف.</p>
+<div class="example"><b>مثال:</b> عندك مية وشاي (الاتنين)، فالشاي بقى جاهز. مش محتاج السكر كمان عشان تعتبره شاي.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٠ من ٧٠</p>
+<h2>Forward chaining example</h2>
+<blockquote class="slide-quote">Forward chaining example — L is used: B ∧ L ⇒ M reaches 0, so M is added.</blockquote>
+<div class="explain">
+<p><b>استنتاج L</b></p>
+<p>دلوقتي L بقت في الـ agenda. ناخدها، نعلّمها inferred = true، ونقلّل الـ count في كل قاعدة L شرط فيها:</p>
+<ul>
+<li>L ∧ M ⇒ P: 2 → 1.</li>
+<li>B ∧ L ⇒ M: 1 → 0 ← جاهزة، فتضيف M للـ agenda.</li>
+</ul>
+<p>ولاحظ إن A ∧ P ⇒ L بقت count = 0 كمان بعد ما L نفسها اتضافت، وده مش مشكلة: القاعدة بتضيف L اللي هي أصلًا موجودة، فمفيش حاجة جديدة.</p>
+<p>الخوارزمية بتتعامل مع ده بـ inferred: الرمز اللي اتعالج مرة مش بيتعالج تاني، فمفيش لفّ لا نهائي.</p>
+<div class="example"><b>مثال:</b> زي ما تقول «لو معاك شاي ومية يبقى عندك مشروب». وانت أصلًا عندك مشروب من قاعدة تانية. مفيش ضرر، بس مفيش معلومة جديدة كمان.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥١ من ٧٠</p>
+<h2>Forward chaining example</h2>
+<blockquote class="slide-quote">Forward chaining example — M is used: L ∧ M ⇒ P reaches 0, so P is added.</blockquote>
+<div class="explain">
+<p><b>استنتاج M</b></p>
+<p>M بقت حقيقة (جت من B ∧ L ⇒ M). نعلّمها ونقلّل الـ count في القواعد اللي M شرط فيها:</p>
+<ul>
+<li>L ∧ M ⇒ P: 1 → 0 ← جاهزة، فتضيف P للـ agenda.</li>
+</ul>
+<p>وبكده بقى عندنا A, B, L, M, P — سلسلة كاملة من الحقائق، كل واحدة جت من اللي قبلها. وده اسمه chaining بالمعنى الحرفي: سلسلة.</p>
+<p>ودي أهم فكرة في الـ forward chaining: البيانات بتولّد بيانات، والمعرفة بتكبر من جوه الـ KB نفسها من غير ما الـ agent يشوف حاجة جديدة.</p>
+<div class="example"><b>مثال:</b> زي ما تعرف إن العربية بتشتغل، فتقدر تعرف إنك تقدر توصل الشغل، فتقدر تعرف إنك هتحضر الاجتماع، فتعرف إن المشروع هيكمّل. سلسلة واحدة طويلة من نتيجة لنتيجة.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٢ من ٧٠</p>
+<h2>Forward chaining example</h2>
+<blockquote class="slide-quote">Forward chaining example — P is used: P ⇒ Q reaches 0 and the head is the query q, so the algorithm returns true.</blockquote>
+<div class="explain">
+<p><b>استنتاج P</b></p>
+<p>P بقت حقيقة. نعلّمها ونقلّل:</p>
+<ul>
+<li>P ⇒ Q: 1 → 0 ← جاهزة، فتضيف Q للـ agenda.</li>
+</ul>
+<p>وهنا بقى الهدف اللي كنا بندور عليه (Q) اتولد. الخوارزمية في السطر ده بتعمل حاجة مهمة:</p>
+<pre><code>if Head[c] = q then return true</code></pre>
+<p>يعني أول ما Q تظهر كـ head لقاعدة وصلت صفر، الخوارزمية بترجع true فورًا من غير ما تكمّل لف. ده اسمه early termination.</p>
+<div class="example"><b>مثال:</b> لو بتدوّر على مفتاح في جيبك، أول ما إيدك تحس بيه بتسحبها. مش لازم تفتش باقي الجيوب. الخوارزمية بتعمل كده بالظبط.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٣ من ٧٠</p>
+<h2>Forward chaining example</h2>
+<blockquote class="slide-quote">Forward chaining example — Q is in the agenda: A, B → L → M → P → Q.</blockquote>
+<div class="explain">
+<p><b>Q وصلت</b></p>
+<p>الـ Q اللي كانت الـ query بقت في الـ agenda. وبكده الاستنتاج كامل:</p>
+<p>A, B → L → M → P → Q</p>
+<p>وكل خطوة في السلسلة دي كانت مضمونة بـ modus ponens على قاعدة من الـ KB. يعني الـ KB بتستلزم Q، والـ agent عرف ده من غير ما يجرّب كل الاحتمالات.</p>
+<p>عشان كده الـ forward chaining مناسب لما تكون البيانات كتيرة والهدف مش واضح من الأول: إنت بتخلّي البيانات تشتغل وتشوف توصل لإيه.</p>
+<div class="example"><b>مثال:</b> في نظام تنبيهات: عندك قراءات حساسات، وكل قراءة بتشغّل قاعدة، والقواعد بتولّد تنبيهات. مش إنت اللي بتسأل «هيحصل إيه»، النظام بيوصلك للنتيجة لوحده.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٤ من ٧٠</p>
+<h2>Forward chaining example</h2>
+<blockquote class="slide-quote">Forward chaining example — every count is 0: a fixed point, no new atomic sentences can be derived.</blockquote>
+<div class="explain">
+<p><b>كل الـ counts بقت صفر</b></p>
+<p>السلايد دي بتوريك الحالة النهائية: كل الأرقام على الأسهم بقت 0، يعني كل قاعدة اتفحصت وكل نتائجها اتضافت. مفيش حقيقة جديدة ممكن تتطلع.</p>
+<p>والحالة دي اسمها fixed point: الـ KB وصلت لمرحلة إن أي استنتاج جديد مش هيزوّد حاجة. وده اللي بتقوله الخطوة التانية في إثبات الاكتمال في السلايد الجاية.</p>
+<p>ملاحظة عملية: لو الـ query مكانتش Q وكانت حاجة مش موجودة، الخوارزمية كانت هتلف على كل الحقائق وتخلّص والـ agenda فاضية وترجع false.</p>
+<div class="example"><b>مثال:</b> زي ما تحل لغز بالاستنتاج لحد ما مفيش حاجة جديدة تطلع من الورقة. ساعتها تعرف إنك خلّصت اللي ينفع تعرفه من المعطيات دي.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٥ من ٧٠</p>
+<h2>Proof of completeness</h2>
+<blockquote class="slide-quote">Proof of completeness: (1) FC reaches a fixed point where no new atomic sentences are derived. (2) Consider the final state as a model m. (3) Every clause in the original KB is true in m — suppose a clause a1 ∧ … ∧ ak ⇒ b is false in m, then a1 ∧ … ∧ ak is true in m and b is false in m, so the algorithm has not reached a fixed point. (4) Hence m is a model of KB. (5) If KB ⊨ q, q is true in every model of KB, including m.</blockquote>
+<div class="explain">
+<p>السؤال: هل الـ forward chaining بتلاقي <b>كل</b> حاجة الـ KB بتستلزمها؟ الإجابة أيوه، والإثبات خمس خطوات:</p>
+<ol>
+<li>الـ FC بتوصل لـ fixed point — مرحلة مفيش فيها جمل ذرية جديدة تتطلع.</li>
+<li>خد الحالة النهائية دي واعتبرها موديل m: كل رمز فيه يا true يا false.</li>
+<li>كل قاعدة في الـ KB الأصلية صح في m. والإثبات: لو فيه قاعدة a1 ∧ … ∧ ak ⇒ b غلط في m، يبقى الشروط كلها صح و b غلط. لكن ساعتها الخوارزمية كانت هتكون لسه بتشتغل ومكانتش وصلت fixed point — تناقض.</li>
+<li>يبقى m موديل للـ KB.</li>
+<li>ولو KB ⊨ q، يبقى q صح في كل موديلات الـ KB، ومنهم m. يبقى q اتعرف.</li>
+</ol>
+<p>والفكرة العامة اللي تحت السلايد: إحنا بنبني أي موديل للـ KB بالاستنتاج السليم، وبعدين نفحص الـ α فيه.</p>
+<div class="example"><b>مثال:</b> لو خلّصت كل الاستنتاجات الممكنة ومازال فيه قاعدة مخالفة، يبقى إنت مكانش خلّصت فعلًا. يعني «وصلت للنهاية» و«فيه استنتاج ناقص» حاجتين مستحيل يكونوا صح مع بعض.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٦ من ٧٠</p>
+<h2>Backward chaining</h2>
+<blockquote class="slide-quote">Backward chaining: work backwards from the query q. To prove q by BC, check if q is known already, or prove by BC all premises of some rule concluding q. Avoid loops: check if the new subgoal is already on the goal stack. Avoid repeated work: check if the new subgoal has already been proved true, or has already failed.</blockquote>
+<div class="explain">
+<p>الـ backward chaining بتمشي في الاتجاه العكسي: بتبدأ من الـ query q، ومش بتدور على كل حاجة تعرفها — بتدور على اللي يثبت q بس.</p>
+<p>الطريقة: عشان تثبت q:</p>
+<ul>
+<li>لو q معروفة خلاص في الـ KB ← خلصت، true.</li>
+<li>وإلا، دوّر على قاعدة نتيجتها q، وحاول تثبت كل شروطها (premises) بنفس الطريقة.</li>
+</ul>
+<p>وفي حاجتين لازم نتجنبهم:</p>
+<ul>
+<li><b>اللف اللانهائي</b>: لو الـ subgoal الجديد موجود أصلًا في goal stack ← اقطعه (ده loop).</li>
+<li><b>الشغل المتكرر</b>: لو الـ subgoal اتثبت قبل كده، أو اتثبت إنه فشل قبل كده ← استخدم النتيجة المحفوظة بدل ما تحاول تاني.</li>
+</ul>
+<div class="example"><b>مثال:</b> زي ما تسأل «أنا هقدر أسجل المادة دي؟» فتروح تسأل «خلصت المتطلب الأول؟» و«خلصت التاني؟». مش بتراجع كل سجلك الدراسي، بس اللي يخص السؤال.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٧ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — goal Q: rule P ⇒ Q gives the subgoal P.</blockquote>
+<div class="explain">
+<p><b>الهدف Q</b></p>
+<p>نفس الـ KB بتاعة الـ forward chaining (P ⇒ Q، L ∧ M ⇒ P، B ∧ L ⇒ M، A ∧ P ⇒ L، A ∧ B ⇒ L، و A، B)، بس الهدف Q والاتجاه معكوس.</p>
+<p>الخطوة الأولى: Q في الـ goal stack. هل Q معروفة كحقيقة في الـ KB؟ لأ. يبقى ندوّر على قاعدة نتيجتها Q — لقينا P ⇒ Q.</p>
+<p>فبقى عندنا subgoal واحد: نثبت P.</p>
+<div class="example"><b>مثال:</b> زي ما تسأل «هل أنا مؤهل للسفر؟» فتروح تدوّر على قاعدة واحدة بتقول «لو معاك جواز يبقى مؤهل»، فتحوّل السؤال لـ «هل معاك جواز؟».</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٨ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — goal P: rule L ∧ M ⇒ P gives the subgoals L and M.</blockquote>
+<div class="explain">
+<p><b>الهدف P</b></p>
+<p>دلوقتي P هي الهدف. هل P معروفة؟ لأ. القواعد اللي نتيجتها P: L ∧ M ⇒ P.</p>
+<p>فبقى عندنا subgoal-ين لازم يتحققوا الاتنين: L و M. والـ goal stack بقى فيه: Q ثم P ثم L و M.</p>
+<p>لاحظ الفرق عن الـ forward chaining: هناك كنا بنبدأ من A و B ونطلع لفوق. هنا بنبدأ من Q وننزل لتحت. نفس الشبكة، اتجاه مختلف.</p>
+<div class="example"><b>مثال:</b> زي ما تسأل «إزاي أوصل المطار؟» فتفكك السؤال: «أروح المحطة» + «أركب القطر». كل هدف بيتفكك لأهداف أصغر.</div>
+</div>
+
+<p class="slide-ref">السلايد ٥٩ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — goal L: rule A ∧ P ⇒ L gives the subgoals A and P.</blockquote>
+<div class="explain">
+<p><b>الهدف L</b></p>
+<p>ناخد أول subgoal: L. هل L معروفة؟ لأ. القواعد اللي نتيجتها L هي اتنين: A ∧ P ⇒ L و A ∧ B ⇒ L.</p>
+<p>الخوارزمية بتجرّب الأولى الأول: A ∧ P ⇒ L. يبقى محتاجين نثبت A و P.</p>
+<p>وهنا بقى تحدي: P موجودة أصلًا في الـ goal stack (كنا بنحاول نثبتها من شوية). لو حاولنا نثبت P جوه محاولة إثبات L اللي هي نفسها بتثبت P، هيحصل infinite loop.</p>
+<p>عشان كده في السلايد الجاية بنشوف إن الـ subgoal المتكرر بيتقطع.</p>
+<div class="example"><b>مثال:</b> زي ما حد يقولك «عشان أفهم الدرس لازم أفهم المقدمة، وعشان أفهم المقدمة لازم أفهم الدرس». لو مش قطعت الدايرة دي، هتفضل تلف فيها للأبد.</div>
+</div>
+
+<p class="slide-ref">السلايد ٦٠ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — A is a known fact, so it is proved.</blockquote>
+<div class="explain">
+<p><b>A متحققة</b></p>
+<p>نثبت A: هل A معروفة في الـ KB؟ أيوه، A حقيقة. يبقى الـ subgoal ده اتحقق ✓.</p>
+<p>والخطوة دي بتوريك أسهل حالة في الخوارزمية: goal بيطلع حقيقة مباشرة من الـ KB، فبيتعلم صح ونكمّل.</p>
+<p>ولاحظ إن A ما اتحققتش بالاستنتاج، هي حقيقة معطاة. الفرق مهم: الـ facts هي أرضية الـ KB، وكل الاستنتاج مبني عليها.</p>
+<div class="example"><b>مثال:</b> زي ما تسأل «هل معاك فلوس؟» فتبص في جيبك وتلاقيها. مفيش استنتاج، فيه تحقق مباشر.</div>
+</div>
+
+<p class="slide-ref">السلايد ٦١ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — P is already on the goal stack, so this branch is cut to avoid a loop; try the other rule for L.</blockquote>
+<div class="explain">
+<p><b>P مكررة: منع اللف</b></p>
+<p>بعد A، الشرط التاني في القاعدة A ∧ P ⇒ L هو P. لكن P موجودة أصلًا في الـ goal stack — يعني إحنا دلوقتي بنحاول نثبت P عشان نثبت L عشان نثبت P. دايرة مقفولة.</p>
+<p>الحل: الخوارزمية بتشوف إن الـ subgoal الجديد موجود في الـ stack، فبتعتبر المحاولة دي <b>فاشلة</b> (مش صحيحة، بس مقطوعة عشان تمنع اللف)، وبترجع تجرّب قاعدة تانية لـ L.</p>
+<p>النقطة اللي بتتسأل: منع اللف مش معناه إن L غلط. معناه إن الطريق ده مش هنمشي فيه تاني.</p>
+<div class="example"><b>مثال:</b> زي ما تلف في مدينة وتوصل لنفس الميدان تاني: بتقول «أنا هنا قبل كده» وتغيّر الطريق. مش معناها إن المدينة مسدودة.</div>
+</div>
+<div class="q">
+<p class="q-text">ليه الخوارزمية قطعت الـ subgoal P في المثال ده؟</p>
+<details><summary>الإجابة</summary>
+<div class="answer"><p>لأن P موجودة أصلًا في الـ goal stack: كنا بنحاول نثبت P، وبنثبت L عشان P، و L نفسها محتاجة P. لو كملنا هنلف للأبد، فالقطع هنا مش فشل للهدف — هو منع loop، وبعدين P اتثبتت من فرع تاني.</p></div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ٦٢ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — rule A ∧ B ⇒ L: A is proved, now prove B.</blockquote>
+<div class="explain">
+<p><b>القاعدة التانية لـ L</b></p>
+<p>بعد ما القاعدة الأولى (A ∧ P ⇒ L) اتقطعت، بنجرّب القاعدة التانية: A ∧ B ⇒ L.</p>
+<p>شروطها: A و B. و A اتثبتت خلاص ✓ (والخوارزمية بتفتكر ده، مش بتعيده). فبقى محتاجين B.</p>
+<p>وده اسمه avoiding repeated work: النتيجة اللي عرفناها قبل كده بنستخدمها على طول. من غيره، كل قاعدة كانت هتعيد إثبات نفس الحقائق من الأول.</p>
+<div class="example"><b>مثال:</b> زي ما تكون بتحسب فاتورة وعندك ورقة فيها المجاميع الفرعية: بتستخدمها بدل ما تعيد الجمع من الأول كل مرة.</div>
+</div>
+
+<p class="slide-ref">السلايد ٦٣ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — B is a known fact, so L is proved.</blockquote>
+<div class="explain">
+<p><b>B متحققة، و L اتحققت</b></p>
+<p>B حقيقة في الـ KB ✓. يبقى شرطين A ∧ B ⇒ L اتحققوا، يبقى L اتثبتت ✓.</p>
+<p>دلوقتي الـ goal stack رجع خطوة لفوق: L خلصت. وباقي في الـ subgoals بتاعة P: M.</p>
+<p>ولاحظ إن L اتثبتت من القاعدة التانية مش الأولى. الخوارزمية بتجرّب القواعد واحدة واحدة لحد ما واحدة تنجح. لو كلهم فشلوا، الهدف كله بيفشل.</p>
+<div class="example"><b>مثال:</b> عندك أكتر من طريقة تدفع: كاش أو كارت. لو الكاش مش متاح، الكارت ينفع. الهدف «تدفع» بيتحقق من أي طريقة.</div>
+</div>
+
+<p class="slide-ref">السلايد ٦٤ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — goal M: rule B ∧ L ⇒ M, with B and L proved, so M is proved.</blockquote>
+<div class="explain">
+<p><b>الهدف M</b></p>
+<p>دلوقتي بنثبت M. القاعدة الوحيدة اللي نتيجتها M هي B ∧ L ⇒ M.</p>
+<ul>
+<li>B: معروفة ✓ (من قبل).</li>
+<li>L: اتثبتت في السلايد اللي فاتت ✓.</li>
+</ul>
+<p>يبقى M اتثبتت ✓. وبكده شروط P (L و M) كلها بقت متحققة.</p>
+<p>خد بالك من الترتيب: L اتثبتت قبل M، و M محتاجة L. الترتيب ده مش صدفة — الـ goal stack هو اللي بيفرضه (آخر هدف داخل هو أول واحد بيتعالج).</p>
+<div class="example"><b>مثال:</b> عشان تعمل كيك محتاج دقيق وبيض. لو الدقيق خلص الأول، بتستخدمه كأساس وبعدين تكمل بالبيض. الترتيب مش مهم، المهم إن الاتنين موجودين.</div>
+</div>
+
+<p class="slide-ref">السلايد ٦٥ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — L and M are proved, so P is proved.</blockquote>
+<div class="explain">
+<p><b>P اتحققت</b></p>
+<p>L ✓ و M ✓، والقاعدة L ∧ M ⇒ P بقت شروطها متحققة، يبقى P اتثبتت ✓.</p>
+<p>وده لحظة مهمة: P كانت الهدف اللي اتقطعناه في السلايد ٦١ (لأنها كانت مكررة في الـ stack). دلوقتي اتثبتت بطريق تاني — من خلال L و M — من غير أي لف.</p>
+<p>وده بيوضح إن قطع اللف في مكان مش معناه فشل الهدف كله، لأن الهدف بيتحقق من فرع تاني.</p>
+<div class="example"><b>مثال:</b> زي ما تحاول توصل مكان من طريق مسدود، فترجع وتاخد طريق تاني وتوصل. الطريق الأول فشل، الهدف اتحقق.</div>
+</div>
+
+<p class="slide-ref">السلايد ٦٦ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — P is proved, so Q is proved.</blockquote>
+<div class="explain">
+<p><b>Q اتحققت</b></p>
+<p>آخر خطوة: Q. القاعدة P ⇒ Q شرطها P وده اتحقق ✓. يبقى Q اتثبتت ✓.</p>
+<p>وبكده الـ backward chaining أثبتت Q — نفس النتيجة اللي الـ forward chaining وصلتها، بس بشغل أقل بكتير: هي ماحسبتش Q إلا لما احتاجتها، ومشيت على الفرع اللي بيوصلها بس.</p>
+<p>عشان كده الـ backward chaining مناسب لما يكون عندك هدف محدد، والـ forward chaining مناسب لما تكون البيانات كتيرة والهدف مش واضح.</p>
+<div class="example"><b>مثال:</b> لو بتدوّر على مفتاح في البيت، مش بتفتح كل درج في كل أوضة. بتبدأ من «فين آخر مكان شفته فيه» وتنزل. ده backward.</div>
+</div>
+
+<p class="slide-ref">السلايد ٦٧ من ٧٠</p>
+<h2>Backward chaining example</h2>
+<blockquote class="slide-quote">Backward chaining example — the full proof tree for Q.</blockquote>
+<div class="explain">
+<p><b>الشجرة كاملة</b></p>
+<p>السلايد دي بتعرض الشجرة كلها مكتملة: Q فوق، وتحتها P، وتحتها L و M، وتحت L: A و B، وتحت M: B و L.</p>
+<p>خد بالك إن A و B بيتكرروا في أكتر من فرع، وده طبيعي في شجرة الاستنتاج: الهدف الواحد ممكن يكون شرط في أكتر من قاعدة. اللي بيمنع الشغل المتكرر هو الذاكرة (proved / failed).</p>
+<p>ولو قارنت الشجرة دي بشبكة الـ forward chaining، هتلاقي نفس العُقد بس بترتيب مختلف: هناك من تحت لفوق، هنا من فوق لتحت.</p>
+<div class="example"><b>مثال:</b> زي شجرة عيلة: لو بتدوّر على جد مشترك، ممكن تطلع منك لفوق، أو تنزل من الجد لتحت. نفس الشجرة، اتجاه بحث مختلف.</div>
+</div>
+
+<p class="slide-ref">السلايد ٦٨ من ٧٠</p>
+<h2>Forward vs. backward chaining</h2>
+<blockquote class="slide-quote">Forward vs. backward chaining. FC is data-driven, cf. automatic, unconscious processing, e.g. object recognition, routine decisions; it may do lots of work that is irrelevant to the goal. BC is goal-driven, appropriate for problem solving, e.g. "Where are my keys?", "How do I get into a PhD program?". Complexity of BC can be much less than linear in the size of the KB.</blockquote>
+<div class="explain">
+<p>الاتنين شغالين على نفس نوع الـ KB (Horn form)، والاتنين complete للـ Horn clauses، والاتنين linear time. الفرق في الاتجاه والاستخدام:</p>
+<ul>
+<li><b>Forward chaining</b>: data-driven — بتتحرك بالبيانات. زي المعالجة التلقائية اللاواعية: التعرف على الأشياء، القرارات الروتينية. عيبها إنها ممكن تعمل شغل كتير مش له علاقة بالهدف.</li>
+<li><b>Backward chaining</b>: goal-driven — بتتحرك بالهدف. مناسبة لحل المشاكل: «فين مفاتيحي؟» و«إزاي أدخل برنامج دكتوراه؟».</li>
+</ul>
+<p>والتكلفة: تكلفة الـ backward chaining ممكن تكون أقل بكتير من linear في حجم الـ KB، لأنها بتلمس الجزء اللي يخص السؤال بس.</p>
+<div class="example"><b>مثال:</b> لو عندك ١٠٠٠ قاعدة وبتسأل سؤال واحد، الـ forward هتشتغل على الـ ١٠٠٠ كلهم. الـ backward هتشتغل على ٥ قواعد بس اللي ليها علاقة بالسؤال. ولو بتسأل ١٠٠ سؤال، العكس ممكن يبقى أسرع.</div>
+</div>
+<div class="q">
+<p class="q-text">عندك KB فيه 1000 قاعدة وسؤال واحد بس. تستخدم forward ولا backward chaining؟</p>
+<details><summary>الإجابة</summary>
+<div class="answer"><p><b>backward chaining</b> — هي goal-driven، فبتلمس القواعد اللي ليها علاقة بالسؤال بس. الـ forward هتشتغل على القواعد كلها. لكن لو عندك 100 سؤال على نفس الـ KB، الـ forward ممكن يبقى أوفر.</p></div>
+</details>
+</div>
+
+<p class="slide-ref">السلايد ٦٩ من ٧٠</p>
+<h2>Effective Propositional Model Checking</h2>
+<blockquote class="slide-quote">Effective propositional model checking: find a satisfying assignment efficiently, without checking every possible truth assignment. Davis–Putnam with three improvements over TT-ENTAILS: early termination, the pure symbol heuristic (same sign in all clauses), the unit clause heuristic (a clause with one literal). Local search algorithms such as hill-climbing and simulated annealing; WALKSAT picks an unsatisfied clause and flips a symbol in it.</blockquote>
+<div class="explain">
+<p>الهدف: نلاقي satisfying assignment لجملة منطقية بكفاءة، من غير ما نجرّب كل الـ truth assignments الممكنة (اللي عددهم 2ⁿ).</p>
+<p>خوارزمية Davis–Putnam (و DPLL) بتضيف تلات تحسينات على TT-ENTAILS:</p>
+<ul>
+<li><b>Early termination</b>: أول ما القيمة تبان (T أو F) بنوقف بدل ما نكمّل كل الصفوف.</li>
+<li><b>Pure symbol heuristic</b>: الرمز اللي بيظهر بنفس الإشارة في كل الـ clauses (كله موجب أو كله سالب) — نعطيه القيمة اللي ترضيه، لأنها مش هتكسر حاجة.</li>
+<li><b>Unit clause heuristic</b>: القوس اللي فيه literal واحد بس — لازم يبقى صح، فنعطيه قيمته فورًا ونجبر الباقي.</li>
+</ul>
+<p>وفي طرق بحث محلي (local search) زي hill-climbing و simulated annealing، وأشهرها WALKSAT: كل خطوة بتختار clause مش متحقق، وتختار رمز فيه وتقلب قيمته (flip).</p>
+<div class="example"><b>مثال:</b> زي ما تحل سودوكو: لو خانة ليها رقم واحد ممكن، حطه فورًا (ده الـ unit clause)، ولو رقم مش ممكن يبقى في أي مكان تاني، سيبه في مكانه. مفيش داعي تجرب كل الاحتمالات.</div>
+</div>
+
+<p class="slide-ref">السلايد ٧٠ من ٧٠</p>
+<h2>Summary</h2>
+<blockquote class="slide-quote">Summary: logical agents apply inference to a knowledge base to derive new information and make decisions. Basic concepts of logic: syntax, semantics, entailment, inference, soundness, completeness. The wumpus world requires representing partial and negated information and reasoning by cases. Forward and backward chaining are linear-time and complete for Horn clauses. Resolution is complete for propositional logic, but propositional logic lacks expressive power. Local search (WALKSAT) finds solutions (sound but not complete).</blockquote>
+<div class="explain">
+<p>خلاصة الشابتر في نقط واحدة:</p>
+<ul>
+<li>الـ logical agents بتستخدم الاستنتاج على KB عشان تطلع معلومات جديدة وتاخد قرار.</li>
+<li>المفاهيم الأساسية: syntax (شكل الجمل)، semantics (صدق الجمل بالنسبة للموديلات)، entailment (إن جملة بتتبع من التانية)، inference (إننا نطلع جمل من جمل)، soundness (الاستنتاج مبيطلعش غير اللي بتبع فعلًا)، completeness (الاستنتاج بيوصل لكل اللي بتبع).</li>
+<li>الـ Wumpus world محتاج تمثيل معلومات ناقصة ومعلومات منفية، واستدلال بالحالات.</li>
+<li>الـ forward و backward chaining وقتهم linear و complete للـ Horn clauses.</li>
+<li>الـ resolution complete للـ propositional logic كلها، لكن الـ propositional logic نفسها قدرتها التعبيرية محدودة.</li>
+<li>الـ local search (WALKSAT) بيلاقي حلول بسرعة، لكنه sound ومش complete.</li>
+</ul>
+<div class="example"><b>مثال:</b> لو هتحفظ سطر واحد من الشابتر: «KB + قواعد استنتاج سليمة وكاملة = agent بيعرف يستنتج، مش بس بيخمّن».</div>
+<p>وبكده الشابتر خلص: من الـ agent اللي بيكتب اللي شايفه، لحد الخوارزميات اللي بتستنتج بسرعة وبتضمن النتيجة.</p>
+</div>
+
+</section>
