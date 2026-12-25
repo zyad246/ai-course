@@ -1,0 +1,729 @@
+<section class="lesson" id="ch20">
+<h2>Chapter 20 — Learning Probabilistic Models</h2>
+<p>شرح السلايدات بالمصري: ٣٨ سلايد من الفصل ٢٠، وبعدهم ٩ سلايد من ديك Unsupervised Learning. كل سلايد ليه رقمه فوقه، والمصطلحات التقنية مكتوبة بالإنجليزي زي ما هي في السلايد.</p>
+<p class="slide-ref">السلايد ١ من ٤٧</p>
+<h3 dir="ltr">Chapter 20 — Learning Probabilistic Models</h3>
+<blockquote class="slide-quote" dir="ltr">Artificial Intelligence: A Modern Approach, Fourth Edition. Chapter 20: Learning Probabilistic Models.</blockquote>
+<div class="explain"><p>الفصل ده بيجاوب على سؤال واحد: لما يكون عندنا data كتير، إزاي نستخرج منها probability model؟ يعني بدل ما حد يقعد يحدّد الاحتمالات بإيده، إحنا بنسيب البيانات هي اللي تعلّمنا الاحتمالات.</p>
+<p>الكتاب بيقسّم الموضوع لتلات حاجات: (١) <strong>statistical learning</strong> — التعلم بشكل Bayes، وبعده MAP و ML، (٢) <strong>learning with complete data</strong> — لما كل المتغيرات عندنا معروفة، (٣) <strong>learning with hidden variables</strong> — لما فيه حاجات مش شايفينها، وهنا بيدخل الـ <strong>EM algorithm</strong>.</p>
+<p>امشي على الترتيب ده، لأن كل جزء مبني على اللي قبله.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> الـ chapter ده هو الأساس اللي الـ machine learning كله قايم عليه: نفس الفكرة بتتكرر بعد كده في neural networks و clustering، بس بشكل أكبر.</p></div>
+<p class="slide-ref">السلايد ٢ من ٤٧</p>
+<h3 dir="ltr">Outline</h3>
+<blockquote class="slide-quote" dir="ltr">Statistical Learning. Learning with Complete Data. Learning with Hidden Variables: The EM Algorithm.</blockquote>
+<div class="explain"><p>السلايد ده خريطة الفصل كله، وخلّيها في دماغك وانت ماشي:</p>
+<ul>
+<li><strong>Statistical Learning</strong>: Bayesian learning كامل، وبعده اختصارين عمليين: <strong>MAP</strong> و <strong>ML</strong>.</li>
+<li><strong>Learning with Complete Data</strong>: <strong>naive Bayes</strong>، و<strong>linear Gaussian model</strong>، و<strong>density estimation</strong> (الـ k-nearest neighbors والـ kernels).</li>
+<li><strong>Learning with Hidden Variables</strong>: الـ <strong>EM algorithm</strong>، والـ <strong>Gaussian mixture</strong>، والـ <strong>HMM</strong>.</li>
+</ul>
+<p>التقسيمة دي مهمة في الامتحان: أي سؤال بيبدأ بـ "البيانات كاملة" بيروح للنوع التاني، وأي سؤال فيه "مش عارفين المتغير" بيروح للتالت.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو السؤال قال "عندنا بيانات مشاهدة بالكامل وعايزين نتعلّم الـ parameters" → القسم التاني. لو قال "فيه cluster مش ظاهر" → القسم التالت.</p></div>
+<p class="slide-ref">السلايد ٣ من ٤٧</p>
+<h3 dir="ltr">Full Bayesian learning</h3>
+<blockquote class="slide-quote" dir="ltr">View learning as Bayesian updating of a probability distribution over the hypothesis space. H is the hypothesis variable, values h1, h2, ..., prior P(H). The jth observation dj gives the outcome of random variable Dj. Training data d = d1, ..., dN. Given the data so far, each hypothesis has a posterior probability: P(hi|d) = a P(d|hi) P(hi). Predictions use a likelihood-weighted average over the hypotheses: P(X|d) = Sum_i P(X|d,hi) P(hi|d) = Sum_i P(X|hi) P(hi|d). No need to pick one best-guess hypothesis!</blockquote>
+<div class="explain"><p>الفكرة الأساسية هنا: بدل ما نختار hypothesis واحدة ونمشي عليها، إحنا بنحتفظ بكل الـ hypotheses وبنحسب لكل واحدة احتمال إنها هي الصح بعد ما شفنا الـ data.</p>
+<p><strong>H</strong> هو المتغير اللي قيمته h1, h2, ... و<strong>P(H)</strong> هي الـ <strong>prior</strong> — اللي كنا فاكرينه قبل أي بيانات. البيانات <strong>d = d1 ... dN</strong>، وكل dj ناتج observation.</p>
+<p>الـ <strong>posterior</strong> بيقول: P(hi|d) = α P(d|hi) P(hi)، والـ α مجرد رقم بيخلي مجموع الاحتمالات يساوي ١.</p>
+<p>والتنبؤ: P(X|d) = Σ P(X|hi) P(hi|d) — يعني تصويت بالوزن، كل hypothesis بتصوّت بقد ما هي محتملة. مش محتاجين نختار best hypothesis خالص.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> عملة مش عارفين نسبة الـ heads فيها: الـ hypotheses هي كل النسب من ٠ لـ ١. كل رمية بتحدّث الـ posterior، والتنبؤ بالرمية الجاية = متوسط كل الـ hypotheses مش رأي واحدة بس.</p></div>
+<p class="slide-ref">السلايد ٤ من ٤٧</p>
+<h3 dir="ltr">Example</h3>
+<blockquote class="slide-quote" dir="ltr">Suppose there are five kinds of bags of candies: 10% are h1: 100% cherry candies. 20% are h2: 75% cherry + 25% lime. 40% are h3: 50% cherry + 50% lime. 20% are h4: 25% cherry + 75% lime. 10% are h5: 100% lime. Then we observe candies drawn from some bag. What kind of bag is it? What flavour will the next candy be?</blockquote>
+<div class="explain">
+<p>المثال ده هو اللي الفصل كله بيلف حوله: خمس أنواع شنط، كل نوع فيه نسبة مختلفة من الـ <span dir="ltr">cherry</span> والـ <span dir="ltr">lime</span>، والـ <span dir="ltr">prior</span> هو احتمال كل نوع قبل ما نشوف أي <span dir="ltr">candy</span>.</p>
+<div class="tbl-scroll"><table>
+<thead><tr><th>الشنطة</th><th><span dir="ltr">prior</span></th><th><span dir="ltr">cherry</span></th><th><span dir="ltr">lime</span></th></tr></thead>
+<tbody>
+<tr><td><span dir="ltr">h1</span></td><td>0.10</td><td>100%</td><td>0%</td></tr>
+<tr><td><span dir="ltr">h2</span></td><td>0.20</td><td>75%</td><td>25%</td></tr>
+<tr><td><span dir="ltr">h3</span></td><td>0.40</td><td>50%</td><td>50%</td></tr>
+<tr><td><span dir="ltr">h4</span></td><td>0.20</td><td>25%</td><td>75%</td></tr>
+<tr><td><span dir="ltr">h5</span></td><td>0.10</td><td>0%</td><td>100%</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li><b>الـ <span dir="ltr">priors</span>:</b> 0.10 و 0.20 و 0.40 و 0.20 و 0.10، ومجموعهم 1. يعني الشنطة اللي نصها ونص هي الأكثر، والطرفين أقل.</li>
+<li><b>نسبة الـ <span dir="ltr">cherry</span> جوه كل شنطة:</b> <span dir="ltr">h1</span> كلها <span dir="ltr">cherry</span>، و<span dir="ltr">h5</span> كلها <span dir="ltr">lime</span>، واللي بينهم 75/25 و 50/50 و 25/75.</li>
+<li><b>بنسحب <span dir="ltr">candies</span> من شنطة واحدة مجهولة،</b> ونشوف الـ <span dir="ltr">flavor</span> بس — نوع الشنطة مش باين.</li>
+<li><b>السؤال الأول: نوع الشنطة إيه؟</b> والسؤال التاني: الـ <span dir="ltr">candy</span> الجاية <span dir="ltr">flavor</span> إيه؟</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span>خمس فرضيات بأولويات مختلفة، وملاحظات flavor بس — وده اللي هنحسب عليه الـ <span dir="ltr">posterior</span>.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> لاحظ إن السؤال التاني (توقع الـ candy الجاية) هو الأهم عمليًا، وهو اللي بيطلع من الـ posterior مباشرة، حتى لو ما عرفناش نوع الشنطة بالظبط.</p></div>
+<p class="slide-ref">السلايد ٥ من ٤٧</p>
+<h3 dir="ltr">Posterior probability of hypotheses</h3>
+<blockquote class="slide-quote" dir="ltr">Graph: posterior probability of each hypothesis P(h1|d) ... P(h5|d) against the number of samples in d.</blockquote>
+<div class="explain"><p>الرسم ده بيوضّح أهم حاجة في Bayesian learning: الـ posterior بيتغيّر مع كل observation، وفي الآخر بيتركّز على hypothesis واحدة.</p>
+<p>على المحور الأفقي عدد الـ samples اللي سحبناها (من ٠ لـ ١٠)، وعلى الرأسي الـ posterior لكل شنطة.</p>
+<p>في الأول، عند صفر samples، الارتفاع بيساوي الـ prior بالظبط: h3 عندها ٠.٤ لأنها الأكثر شيوعًا، وh1 وh5 عندهم ٠.١ بس. أول ما البيانات تبدأ تيجي، كل observation بتضرب الـ likelihood في الـ posterior، فالشنطة اللي بتفسّر البيانات أحسن بتطلع لفوق بسرعة، والباقي بينزل ناحية الصفر.</p>
+<p>في الرسم، منحنى h5 هو اللي بيطلع لفوق باستمرار ويوصل لحوالي ٠.٩ بعد ١٠ سحبات — لأن البيانات اللي اتسحبت كانت lime، وh5 هي الوحيدة اللي كلها lime. وh1 بتنزل لصفر بعد أول سحبة، وh3 بتنزل من ٠.٤ بعد تالت سحبة.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو سحبنا cherry بدل lime، اللي هيطلع لفوق تبقى h1. الـ data هي اللي بتحدّد الفايز، والـ prior بس بيحدّد سرعة الوصول.</p></div>
+<p class="slide-ref">السلايد ٦ من ٤٧</p>
+<h3 dir="ltr">Prediction probability</h3>
+<blockquote class="slide-quote" dir="ltr">Graph: P(next candy is lime | d) against the number of samples in d.</blockquote>
+<div class="explain"><p>السلايد ده بياخد نفس التجربة ويسأل سؤال مختلف: احتمال إن الـ candy الجاية تكون lime قد إيه؟</p>
+<p>الإجابة مش من شنطة واحدة، لكن من المتوسط الموزون: كل شنطة بتقول رأيها، ووزن رأيها هو الـ posterior بتاعها. عشان كده المنحنى في الأول قريب من النص (٠.٥) — لأننا لسه مش عارفين حاجة والاحتمالات متوزعة — وبعدين بيتحرك بثبات ناحية ١ كل ما نشوف lime أكتر.</p>
+<p>ده جوهر الـ <strong>likelihood-weighted average</strong>: التنبؤ أنعم وأصدق من إنك تختار hypothesis واحدة وتبني عليها. الاختلاف بيبان أوضح لما البيانات قليلة، وهنا بالظبط فايدة الطريقة دي.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو سحبنا ٣ limes بس، المتوسط الموزون لسه حذر ومش بيقول ١٠٠٪. لكن لو اخترنا h5 على طول من أول ٣ سحبات، كنا غامرنا. الفرق ده هو اللي بيميّز Bayesian learning.</p></div>
+<p class="slide-ref">السلايد ٧ من ٤٧</p>
+<h3 dir="ltr">MAP approximation</h3>
+<blockquote class="slide-quote" dir="ltr">Summing over the hypothesis space is often intractable (e.g., 18,446,744,073,709,551,616 Boolean functions of 6 attributes). Maximum a posteriori (MAP) learning: choose hMAP maximizing P(hi|d). I.e., maximize P(d|hi)P(hi) or log P(d|hi) + log P(hi). Log terms can be viewed as (negative of) bits to encode data given hypothesis + bits to encode hypothesis. This is the basic idea of minimum description length (MDL) learning. For deterministic hypotheses, P(d|hi) is 1 if consistent, 0 otherwise, so MAP = simplest consistent hypothesis (cf. science).</blockquote>
+<div class="explain"><p>لو جمعنا على كل الـ hypotheses، الحساب بيتحوّل لمستحيل. المثال اللي في السلايد: عدد الـ Boolean functions لـ ٦ attributes هو 2^64 = ١٨,٤٤٦,٧٤٤,٠٧٣,٧٠٩,٥٥١,٦١٦ دالة. مفيش وقت تحسب كل ده.</p>
+<p>الحل: <strong>MAP</strong> — اختار الـ hypothesis اللي عندها أعلى posterior، بدل ما تجمع على الكل. يعني عايزين نكبّر P(d|hi) P(hi)، أو نفس الحكاية بالـ log: log P(d|hi) + log P(hi).</p>
+<p>الـ log هنا مش مجرد تسهيل حسابي، له معنى: أول حد = عدد الـ bits اللازمة لترميز البيانات، والتاني = bits لترميز الـ hypothesis. تصغيرهم = <strong>minimum description length (MDL)</strong>: أحسن تفسير للبيانات هو أقصر وصف ليها.</p>
+<p>ولو الـ hypotheses <strong>deterministic</strong>، يبقى P(d|hi) إما ١ أو ٠، فالـ MAP بيختار ببساطة أبسط hypothesis متوافقة مع البيانات — وده نفس منطق العلم.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو عندك بيانات وعايز أشرحها: "كل الرميات طلعت heads" تفسير قصير، لكن "الرمية ١ حصل فيها كذا والرمية ٢..." تفسير طويل. MDL بيفضّل الأول.</p></div>
+<p class="slide-ref">السلايد ٨ من ٤٧</p>
+<h3 dir="ltr">ML approximation</h3>
+<blockquote class="slide-quote" dir="ltr">For large data sets, prior becomes irrelevant. Maximum likelihood (ML) learning: choose hML maximizing P(d|hi). I.e., simply get the best fit to the data; identical to MAP for uniform prior (which is reasonable if all hypotheses are of the same complexity). ML is the 'standard' (non-Bayesian) statistical learning method.</blockquote>
+<div class="explain"><p>لما البيانات تبقى كتيرة، الـ prior بيبقى بلا تأثير تقريبًا: البيانات نفسها بتطغى عليه. هنا بنستخدم <strong>ML</strong> — نختار الـ hypothesis اللي بتخلي البيانات المُشاهدة أكثر احتمالًا، من غير أي prior.</p>
+<p>ده "أحسن fit للبيانات" بمعناه المباشر. و<strong>ML = MAP</strong> بالظبط لما الـ prior يكون <strong>uniform</strong> (كل الـ hypotheses متساوية في الأول)، وده معقول لو كل الـ hypotheses نفس درجة التعقيد.</p>
+<p>عشان كده ML هو الطريقة الـ "standard" — الـ non-Bayesian — في statistical learning، وهو اللي بتشوفه في معظم الكورسات والـ libraries.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو عندك مليون observation، رأيك المبدئي (prior) مش هيغيّر النتيجة. لو عندك ٣ observations بس، الـ prior بيفرق كتير، وساعتها MAP أأمن من ML.</p></div>
+<p class="slide-ref">السلايد ٩ من ٤٧</p>
+<h3 dir="ltr">Example</h3>
+<blockquote class="slide-quote" dir="ltr">Table: Hypothesis / Likelihood / Prior. H1: 0.60, 0.33. H2: 0.85, 0.33. H3: 0.70, 0.33. Maximum a posteriori (MAP) learning considers two things: likelihood and prior. Maximum likelihood (ML) learning considers only the likelihood. When are ML and MAP identical? When all hypotheses have the same prior probability (uniform prior).</blockquote>
+<div class="explain">
+<p>عندنا 3 <span dir="ltr">hypotheses</span>، ولكل واحدة <span dir="ltr">likelihood</span> و<span dir="ltr">prior</span>. الـ <span dir="ltr">MAP</span> بيضرب الاتنين، والـ <span dir="ltr">ML</span> بيبص على الـ <span dir="ltr">likelihood</span> لوحده.</p>
+<div class="tbl-scroll"><table>
+<thead><tr><th></th><th><span dir="ltr">H1</span></th><th><span dir="ltr">H2</span></th><th><span dir="ltr">H3</span></th></tr></thead>
+<tbody>
+<tr><td><span dir="ltr">likelihood</span></td><td>0.60</td><td>0.85</td><td>0.70</td></tr>
+<tr><td><span dir="ltr">prior</span></td><td>0.33</td><td>0.33</td><td>0.33</td></tr>
+<tr><td><span dir="ltr">prior × likelihood</span></td><td>0.198</td><td>0.2805</td><td>0.231</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li><b>الـ <span dir="ltr">likelihoods</span>:</b> <span dir="ltr">H1 = 0.60</span>، <span dir="ltr">H2 = 0.85</span>، <span dir="ltr">H3 = 0.70</span>، والـ <span dir="ltr">priors</span> كلهم متساويين <span dir="ltr">= 0.33</span>.</li>
+<li><b>نضرب لكل واحدة:</b> <span dir="ltr">0.60×0.33 = 0.198</span>، و<span dir="ltr">0.85×0.33 = 0.2805</span>، و<span dir="ltr">0.70×0.33 = 0.231</span>.</li>
+<li><b>الـ <span dir="ltr">MAP</span> بياخد الأكبر</b> (0.2805 → <span dir="ltr">H2</span>)، والـ <span dir="ltr">ML</span> بياخد أعلى <span dir="ltr">likelihood</span> (0.85 → <span dir="ltr">H2</span>) برضه.</li>
+<li><b>لما الـ <span dir="ltr">prior</span> يكون <span dir="ltr">uniform</span>، الـ <span dir="ltr">MAP = ML</span>،</b> لأن ضرب كل الـ <span dir="ltr">likelihoods</span> في نفس الرقم مش بيغيّر الترتيب.</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span><span dir="ltr">H2</span> هو الفايز عند الاتنين، والاتفاق ده سببه إن الـ <span dir="ltr">prior</span> متساوي.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> خلّي الـ priors مختلفة: H1 = ٠.٧، H2 = ٠.٢، H3 = ٠.١. ساعتها MAP بيحسب ٠.٤٢ و٠.١٧ و٠.٠٧ → الفايز H1، بينما ML لسه بيقول H2. هنا الاتنين اختلفوا، والسبب هو الـ prior.</p></div>
+<p class="slide-ref">السلايد ١٠ من ٤٧</p>
+<h3 dir="ltr">Bayesian Network Model</h3>
+<blockquote class="slide-quote" dir="ltr">(a) Bayesian network model for the case of candies with an unknown proportion of cherries and limes. (b) Model for the case where the wrapper color depends (probabilistically) on the candy flavor.</blockquote>
+<div class="explain"><p>السلايد ده بيرسم شنطة الـ candies على شكل <strong>Bayesian network</strong>، والرسمة دي هي اللي هنشتغل عليها باقي الفصل.</p>
+<p>في الشكل (a) عندنا متغير واحد ظاهر: <strong>Flavor</strong>، وعنده parameter واحد <strong>θ</strong> هو نسبة الـ cherry. الشنطة نفسها مش عارفين نسبتها، فبنعتبر θ مجهول ونتعلمه من البيانات.</p>
+<p>في الشكل (b) زوّدنا متغير تاني: <strong>Wrapper</strong> (لون الغلاف)، وبيتعتمد على الـ Flavor. يعني الغلاف مش عشوائي، له علاقة بالطعم، وعلاقته دي بتحتاج parameters تانية (<strong>θ1</strong> و<strong>θ2</strong>).</p>
+<p>الشكلين هما نفس الفكرة بمستويين: الأول بيتعلم parameter واحد، والتاني بيتعلم تلاتة، وهما اللي هيتبنوا عليهم الـ ML و Bayesian parameter learning.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> نفس الشكل بيستخدم في أي مشكلة فيها "فئة مخفية + صفة ظاهرة": نوع العطل في العربية (مخفي) وعلاماته الظاهرة، أو نوع المرض (مخفي) والأعراض (ظاهرة).</p></div>
+<p class="slide-ref">السلايد ١١ من ٤٧</p>
+<h3 dir="ltr">ML parameter learning in Bayes nets</h3>
+<blockquote class="slide-quote" dir="ltr">Bag from a new manufacturer; fraction theta of cherry candies? Any theta is possible: continuum of hypotheses h_theta. theta is a parameter for this simple (binomial) family of models. Suppose we unwrap N candies, c cherries and l = N - c limes. These are i.i.d. observations, so P(d|h_theta) = prod_j P(dj|h_theta) = theta^c (1-theta)^l. Maximize this w.r.t. theta, which is easier for the log-likelihood: L(d|h_theta) = c log theta + l log(1-theta). dL/dtheta = c/theta - l/(1-theta) = 0, so theta = c/(c+l) = c/N. Seems sensible, but causes problems with 0 counts!</blockquote>
+<div class="explain">
+<p>هنا بقى بنتعلم الـ <span dir="ltr">parameter</span> من البيانات. الشنطة من مصنع جديد، فنسبة الـ <span dir="ltr">cherry</span> (<span dir="ltr">θ</span>) مجهولة، وأي قيمة بين 0 و1 ممكنة — يعني عدد لا نهائي من الـ <span dir="ltr">hθ hypotheses</span>، والتوزيع <span dir="ltr">binomial</span>.</p>
+<p>لو فتحنا <span dir="ltr">N</span> candy وطلع فيهم <span dir="ltr">c</span> cherry و <span dir="ltr">ℓ = N − c</span> lime، والملاحظات <span dir="ltr">i.i.d.</span>، يبقى:</p>
+<p class="formula">P(d | hθ) = θ^c (1 − θ)^ℓ</p>
+<ol class="steps">
+<li><b>الـ <span dir="ltr">likelihood</span> بيضرب احتمال كل <span dir="ltr">candy</span>:</b> <span dir="ltr">c</span> مرة <span dir="ltr">θ</span> و <span dir="ltr">ℓ</span> مرة <span dir="ltr">(1 − θ)</span>، فبيطلع الصيغة اللي فوق.</li>
+<li><b>اللوغاريتم بيحوّل الضرب لجمع:</b> <span dir="ltr">L = c log θ + ℓ log(1 − θ)</span>.</li>
+<li><b>نشتق بالنسبة لـ <span dir="ltr">θ</span> ونساوي بصفر:</b> <span dir="ltr">c/θ − ℓ/(1 − θ) = 0</span>.</li>
+<li><b>نحل المعادلة — <span dir="ltr">θ = c/(c + ℓ) = c/N</span>:</b> يعني نسبة الـ <span dir="ltr">cherry</span> في العينة.</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span><b><span dir="ltr">θ = c/N</span></b> — نسبة الـ <span dir="ltr">cherry</span> في العينة، وفيها مشكلة الـ <span dir="ltr">0 counts</span>.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> فتحنا ١٠ candies، ٧ cherry و٣ lime → θ = ٧/١٠ = ٠.٧. بس لو الـ ١٠ كلهم lime، θ = ٠، والـ model بيقول إن الـ cherry مستحيل — وده غلط، لأن الشنطة ممكن يكون فيها cherry. الحل بييجي في Bayesian parameter learning.</p></div>
+<p class="slide-ref">السلايد ١٢ من ٤٧</p>
+<h3 dir="ltr">Multiple parameters</h3>
+<blockquote class="slide-quote" dir="ltr">Red/green wrapper depends probabilistically on flavor. Likelihood for, e.g., cherry candy in green wrapper: P(F=cherry, W=green | h) = P(F=cherry|h) P(W=green | F=cherry, h) = theta (1 - theta1). N candies, rc red-wrapped cherry candies, etc. P(d|h) = theta^c (1-theta)^l · theta1^rc (1-theta1)^gc · theta2^r (1-theta2)^g. L = [c log theta + l log(1-theta)] + [rc log theta1 + gc log(1-theta1)] + [r log theta2 + g log(1-theta2)].</blockquote>
+<div class="explain"><p>لما يبقى عندنا أكتر من parameter، بنكتب الـ likelihood كضرب احتمالات. مثال السلايد: candy طعمها cherry وغلافها green.</p>
+<p>باستخدام الـ network: الاحتمال = احتمال إن الطعم cherry (وهو θ) × احتمال إن الغلاف green بشرط إن الطعم cherry (وهو 1 − θ1).</p>
+<p>ولما نكتب البيانات كلها، بنجمع الأسس لكل حالة: عدد الـ cherry، عدد الـ lime، وعدد الـ red-wrapped cherry (<strong>rc</strong>)، وعدد الـ green-wrapped cherry (<strong>gc</strong>)، ونفس الحكاية للـ lime (<strong>rℓ</strong> و<strong>gℓ</strong>).</p>
+<p>النتيجة: الـ likelihood بتتفكك لتلات أجزاء، جزء لكل parameter، والـ log-likelihood بقى مجموع تلات أقواس — كل قوس فيه parameter واحد بس.</p>
+<p>التفكيك ده هو أهم فكرة في السلايد: البيانات الكاملة بتخلي كل parameter مستقل عن التاني في الحساب.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو عايزين نتعلّم غلاف الـ candy، بنعدّ الـ cherry اللي غلافها أحمر والـ cherry اللي غلافها أخضر. العدّ ده كفاية، مش محتاجين نحل أي معادلة معقّدة.</p></div>
+<p class="slide-ref">السلايد ١٣ من ٤٧</p>
+<h3 dir="ltr">Multiple parameters contd.</h3>
+<blockquote class="slide-quote" dir="ltr">Derivatives of L contain only the relevant parameter: dL/dtheta = c/theta - l/(1-theta) = 0, so theta = c/(c+l) (number of cherry candies / total candies). dL/dtheta1 = rc/theta1 - gc/(1-theta1) = 0, so theta1 = rc/(rc+gc) (red-wrapped cherry candies / all cherry candies). dL/dtheta2 = r/theta2 - g/(1-theta2) = 0, so theta2 = r/(r+g) (red-wrapped lime candies / all lime candies). With complete data, parameters can be learned separately.</blockquote>
+<div class="explain">
+<p>لما نشتق الـ <span dir="ltr">L</span> بالنسبة لكل <span dir="ltr">parameter</span> لوحده، كل مشتقة بتطلع فيها <span dir="ltr">parameter</span> واحد بس — لأن الأقواس التلاتة مستقلة. فالنتايج تلات نسب بسيطة:</p>
+<div class="tbl-scroll"><table>
+<thead><tr><th>الـ <span dir="ltr">parameter</span></th><th>بيتحسب إزاي</th></tr></thead>
+<tbody>
+<tr><td><span dir="ltr">θ</span></td><td>عدد الـ <span dir="ltr">cherry</span> ÷ العدد الكلي للـ <span dir="ltr">candies</span></td></tr>
+<tr><td><span dir="ltr">θ₁</span></td><td>عدد الـ <span dir="ltr">cherry</span> ذات الغلاف الأحمر ÷ كل الـ <span dir="ltr">cherry</span></td></tr>
+<tr><td><span dir="ltr">θ₂</span></td><td>عدد الـ <span dir="ltr">lime</span> ذات الغلاف الأحمر ÷ كل الـ <span dir="ltr">lime</span></td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li><b>الـ <span dir="ltr">likelihood</span> بيتفكك لـ 3 أجزاء مستقلة:</b> شكل الـ <span dir="ltr">candy</span> (<span dir="ltr">θ</span>)، ولون الغلاف لو <span dir="ltr">cherry</span> (<span dir="ltr">θ₁</span>)، ولون الغلاف لو <span dir="ltr">lime</span> (<span dir="ltr">θ₂</span>).</li>
+<li><b>كل جزء فيه <span dir="ltr">parameter</span> واحد،</b> فالمشتقة بتاعته مش فيها التانيين.</li>
+<li><b>يعني كل <span dir="ltr">parameter</span> بيتعلم من عدّ أداته هو:</b> عدّ الحالات المطلوبة ÷ عدّ الشرط.</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span><b><span dir="ltr">with complete data, parameters can be learned separately</span></b> — كل parameter بيتعلم لوحده، من غير ما نحل مسألة <span dir="ltr">optimization</span> كبيرة.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> عندنا ٤٠ cherry: ٣٠ غلافهم أحمر و١٠ أخضر → θ1 = ٣٠/٤٠ = ٠.٧٥. مجرد عدّ، مفيش أي optimization.</p></div>
+<p class="slide-ref">السلايد ١٤ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models</h3>
+<blockquote class="slide-quote" dir="ltr">Naive Bayes is a machine learning model that uses probability to predict a class based on the features of the data. It assumes that features are independent of each other, which is why it is called Naive. Assuming Boolean variables, the parameters are the conditional counts. With observed attribute values x1, ..., xn, the probability of each class is given by a product over all i. A deterministic prediction can be obtained by choosing the most likely class. The method learns fairly well but not as well as decision-tree learning; presumably because the true hypothesis - which is a decision tree - is not representable exactly using a naive Bayes model. Naive Bayes learning turns out to do surprisingly well in a wide range of applications; the boosted version does better. Scales well to large problems: with n Boolean attributes there are just 2n + 1 parameters (2n parameters represent the two probabilities for each feature, +1 is for the prior probability of the class).</blockquote>
+<div class="explain"><p><strong>Naive Bayes</strong> بيصنّف البيانات باحتمالات: بتشوف الـ features وبتحسب احتمال كل class. اسمه "naive" لأنه بيفترض إن الـ features <strong>مستقلة</strong> عن بعض — وده افتراض ساذج فعلاً، لأن في الواقع الحاجات بترتبط ببعض.</p>
+<p>بفضل الافتراض ده، احتمال الـ class بيتحسب كضرب بسيط: الـ prior بتاع الـ class × احتمال كل feature بشرط الـ class. والتنبؤ النهائي = الـ class الأعلى احتمالًا.</p>
+<p>الميزة الكبيرة: <strong>عدد الـ parameters = 2n + 1</strong> بس لو عندنا n feature منطقية (٢ لكل feature + ١ للـ prior). يعني النموذج صغير جدًا وبيشتغل مع مشاكل كبيرة.</p>
+<p>وعن الدقة: بيتعلم كويس لكن أقل من <strong>decision tree</strong>، والسبب على الأرجح إن الـ hypothesis الحقيقية شجرة، والشجرة مش ممكن تتمثل بالظبط في naive Bayes. ومع كده أداؤه مفاجئ في تطبيقات كتير، والنسخة الـ <strong>boosted</strong> بتقوّيه أكتر.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> فلترة الإيميل: features زي "فيه كلمة free"، "فيه رابط"، "مرسل من دومين غريب". لو كل feature منهم بيزود احتمال إنه spam، بنضرب الاحتمالات ونطلع بالنتيجة، من غير ما نحسب كل التوليفات الممكنة.</p></div>
+<p class="slide-ref">السلايد ١٥ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models (learning curve)</h3>
+<blockquote class="slide-quote" dir="ltr">The learning curve for naive Bayes learning applied to the restaurant problem from chapter 18, compared with decision-tree learning. As the training set size increases, both models improve, but the Decision Tree consistently achieves higher test accuracy than Naive Bayes.</blockquote>
+<div class="explain"><p>الرسم ده بيقارن <strong>naive Bayes</strong> مع <strong>decision tree</strong> على نفس المشكلة (مشكلة المطعم من الفصل ١٨)، والمحور الأفقي حجم بيانات التدريب، والرأسي الـ accuracy على بيانات الاختبار.</p>
+<p>اللي بتشوفه: الاتنين بيتحسنوا كل ما البيانات تزيد، لكن <strong>decision tree</strong> أعلى طول الوقت. والفرق مش بيقفل خالص — حتى مع بيانات كتيرة.</p>
+<p>السبب مش إن naive Bayes "وحش"، لكن افتراض الاستقلال غلط في المشكلة دي، فالنموذج عنده سقف طبيعي في الدقة. ولاحظ إن naive Bayes بيوصل لنتيجة كويسة بسرعة مع بيانات قليلة، وده اللي بيخليه مستخدم في spam filtering ومشاكل النصوص.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو بياناتك قليلة جدًا، naive Bayes اختيار معقول لأنه بيشتغل بسرعة. لو عندك بيانات كتيرة وعايز أعلى دقة، جرّب decision tree أو random forest.</p></div>
+<p class="slide-ref">السلايد ١٦ من ٤٧</p>
+<h3 dir="ltr">Example: linear Gaussian model</h3>
+<blockquote class="slide-quote" dir="ltr">P(y|x) is a Gaussian whose mean is a linear function of x: P(y|x) = N(theta1 x + theta2, sigma^2). theta1 is the slope of the line, theta2 the intercept, sigma^2 the variance (how spread out the data is around the line). The goal is to find the best straight line that fits the data points by minimizing the errors. Maximizing the likelihood w.r.t. theta1, theta2.</blockquote>
+<div class="explain"><p>هنا بنغيّر شكل السؤال: بدل classification بقى عندنا <strong>regression</strong> — عايزين نتوقع رقم مستمر y من x.</p>
+<p>الـ <strong>linear Gaussian model</strong> بيقول: y متوزعة <strong>Gaussian</strong>، ومتوسطها خط مستقيم في x. يعني:</p>
+<p>P(y|x) = N(θ1 x + θ2, σ²)</p>
+<p>وفكّ الرموز: <strong>θ1</strong> هو ميل الخط (slope)، و<strong>θ2</strong> هي نقطة البداية على محور y (intercept)، و<strong>σ²</strong> هي الـ variance — أي قد إيه البيانات منتشرة حول الخط.</p>
+<p>الرسمتين في السلايد: واحدة للـ probability density P(y|x) وهي سطح جبلي ماشي مع الخط، والتانية للبيانات نفسها مع الخط اللي بيمثلها.</p>
+<p>والهدف: نلاقي أحسن خط مستقيم يوصف البيانات، بمعنى إننا نكبّر الـ likelihood بالنسبة لـ θ1 وθ2.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> سعر شقة (y) وحجمها (x): لو عايزين نتوقع السعر من المساحة، الخط ده هو θ1 × المساحة + θ2، والـ σ² بتقول قد إيه الأسعار بتلف حول التوقع.</p></div>
+<p class="slide-ref">السلايد ١٧ من ٤٧</p>
+<h3 dir="ltr">Example: linear Gaussian model (least squares)</h3>
+<blockquote class="slide-quote" dir="ltr">Minimizing the sum of squared errors: the model calculates the difference between each actual value and predicted value, squares the difference, and adds all the errors together. yi: actual value, y-hat: predicted value, E: total squared error. That is, minimizing the sum of squared errors gives the ML solution for a linear fit assuming Gaussian noise of fixed variance.</blockquote>
+<div class="explain"><p>السلايد ده بيقول حاجة مهمة جدًا: لو الـ noise <strong>Gaussian</strong> بثبات الـ variance، يبقى تكبير الـ likelihood = تصغير <strong>مجموع مربعات الأخطاء</strong> (sum of squared errors).</p>
+<p>الطريقة: لكل نقطة، احسب الفرق بين القيمة الحقيقية yi والقيمة المتوقعة ŷi، ربّع الفرق (عشان الإشارة تختفي والخطأ الكبير يتعاقب أكتر)، واجمع كل المربعات. الرقم الناتج E هو إجمالي الخطأ، والخط الأحسن هو اللي بيصغّره.</p>
+<p>عشان كده <strong>linear regression</strong> في الكورسات بتستخدم "least squares" من غير ما تشرح ليه: السبب إنها نفسها الـ ML solution تحت افتراض Gaussian noise.</p>
+<p>والفرق بين السلايد اللي فات وده: هناك كنا بنكبّر الاحتمال، هنا بنصغّر الخطأ. نفس الحل بطريقتين.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> نقطة حقيقية ١٠٠ والمتوقعة ٩٠: الخطأ ١٠ ومربعه ١٠٠. نقطة تانية ٥٠ والمتوقعة ٥٢: الخطأ −٢ ومربعه ٤. المربع بيعاقب الغلطة الكبيرة أكتر بكتير، وعشان كده الخط بيميل إنه يقرّب من النقط البعيدة.</p></div>
+<p class="slide-ref">السلايد ١٨ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models — Bayesian parameter learning</h3>
+<blockquote class="slide-quote" dir="ltr">Hypothesis prior: Bayesian approach to parameter learning starts by defining a prior probability distribution over the possible hypotheses. In the Bayesian view, theta is the (unknown) value of a random variable Theta that defines the hypothesis space. The hypothesis prior is just the prior distribution P(Theta), which assigns probabilities to possible values of theta before observing any data. Thus P(Theta = theta) is the prior probability that the bag has a fraction theta of cherry candies. We might initially believe that any fraction between 0 and 1 is equally likely: P(theta) = Uniform[0,1](theta), uniform density is part of beta distributions. A Beta distribution is used to represent our prior belief about an unknown probability theta. Each beta distribution is defined by two hyperparameters a and b, such that the Beta density depends on them; a, b control the shape of the distribution.</blockquote>
+<div class="explain"><p>هنا نرجع لمشكلة الـ 0 counts، والحل إننا نبص لـ θ نفسها كـ <strong>random variable</strong> اسمه Θ، وله توزيع قبل البيانات اسمه <strong>hypothesis prior</strong>.</p>
+<p>يعني إحنا مش بنقول "θ رقم مجهول وخلاص"، إحنا بنقول "θ ليها احتمال تتوزع إزاي"، وده بيمنع النموذج إنه يجزم بحاجة من عدد صغير من الملاحظات.</p>
+<p>لو مش عندنا أي فكرة، بنفترض إن كل نسبة من ٠ لـ ١ متساوية الاحتمال: <strong>Uniform[0,1]</strong>. والتوزيع ده حالة خاصة من عيلة الـ <strong>Beta distribution</strong>.</p>
+<p>الـ Beta بتتعرف بـ <strong>hyperparameters</strong> اتنين: <strong>a</strong> و<strong>b</strong>، وهما اللي بيحدّدوا شكل المنحنى. كل ما a وb يكبروا، التوزيع يبقى أضيق ومتمركز. والـ Uniform هي Beta(1, 1).</p>
+<p>كلمة <strong>hyperparameter</strong> معناها parameter للـ prior نفسه، مش للبيانات.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> Beta(1,1) = خط أفقي، كل النسب ليها نفس الفرصة. Beta(5,5) = جرس متمركز عند ٠.٥، يعني إحنا شبه متأكدين إن النص cherry والنص lime.</p></div>
+<p class="slide-ref">السلايد ١٩ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models — Bayesian parameter learning (update)</h3>
+<blockquote class="slide-quote" dir="ltr">Explains how we update our prior belief after observing data. Suppose initially we believe the probability of cherry candy follows a Beta(a, b) distribution. Then we observe one cherry candy. The likelihood is theta. When we observe one cherry candy, the first Beta parameter increases by 1, because we have observed one successful cherry outcome. The model assumes that the three parameters have independent prior distributions.</blockquote>
+<div class="explain"><p>السلايد ده بيوضّح إن التحديث بسيط جدًا: الـ prior هو <strong>Beta(a, b)</strong>، ونشوف candy واحدة cherry.</p>
+<p>الـ likelihood للـ observation دي هي θ نفسها (احتمال إنها cherry = θ). ونضرب الـ prior في الـ likelihood، فالناتج يبقى <strong>Beta(a+1, b)</strong> — أي إن a زادت واحد.</p>
+<p>والقاعدة العامة: كل cherry بتزوّد <strong>a</strong> واحد، وكل lime بتزوّد <strong>b</strong> واحد. يعني الـ hyperparameters بقوا عدّادات للنجاح والفشل، بس بيبدأوا من رقم مش من صفر.</p>
+<p>ده بالظبط اللي بيحل مشكلة الـ 0 counts: حتى لو شفنا limes بس، الـ b هيزيد بس الـ a هيفضل على قيمته الأولية، فاحتمال الـ cherry مش هيبقى صفر أبدًا.</p>
+<p>وكمان السلايد بيقول إن التلات parameters (Θ، Θ1، Θ2) مفترض إن priors بتاعتهم مستقلة.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو بدأنا من Beta(1,1) وشوفنا cherry واحدة، الـ posterior بقت Beta(2,1) ومتوسطها = ٢/(٢+١) = ٠.٦٧. شوفنا ٣ cherry كمان → Beta(5,1) ومتوسطها ٠.٨٣. ملاحظ إن الرقم بيتحرك بالتدريج، مش بيقفز لـ ١.</p></div>
+<p class="slide-ref">السلايد ٢٠ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models — Bayesian network for learning</h3>
+<blockquote class="slide-quote" dir="ltr">A Bayesian network that corresponds to a Bayesian learning process. Posterior distributions for the parameter variables Theta, Theta1, and Theta2 can be inferred from their prior distributions and the evidence in the Flavor_i and Wrapper_i variables. We observe the Flavor and Wrapper data, and use this evidence to infer the posterior distributions of the unknown parameters Theta, Theta1, and Theta2.</blockquote>
+<div class="explain"><p>السلايد ده بيرسم التعلم نفسه كـ <strong>Bayesian network</strong> — ودي فكرة لطيفة جدًا: بدل ما الـ network توصف البيانات بس، بتوصف عملية التعلم كمان.</p>
+<p>في الـ network: فوق عندنا <strong>Θ</strong> (اللي بيحدّد توزيع الـ Flavor)، و<strong>Θ1</strong> و<strong>Θ2</strong> (اللي بيحدّدوا توزيع الـ Wrapper). تحت عندنا البيانات المشاهدة: <strong>Flavori</strong> و<strong>Wrapperi</strong> لكل candy.</p>
+<p>الأسهم ماشية من الـ parameters للبيانات: الـ parameter هو اللي بيولّد الـ observation.</p>
+<p>والاستنتاج: بعد ما نشوف الـ Flavor والـ Wrapper، بنستخدم الأدلة دي عشان نستنتج <strong>posterior distributions</strong> للـ parameters المجهولة. يعني الـ network بيعمل inference عكسي: من البيانات للـ parameters.</p>
+<p>نفس الشبكة لو حطينا فيها البيانات، بتطلع لنا توزيع لكل parameter، مش رقم واحد.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو شفنا ٥٠ candy و٣٠ منهم cherry، الـ posterior لـ Θ هيتوزع حول ٠.٦ بهامش. الهامش ده هو اللي بيعبّر عن عدم التأكد، وبيضيق كل ما البيانات تزيد.</p></div>
+<p class="slide-ref">السلايد ٢١ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models — nonparametric density estimation</h3>
+<blockquote class="slide-quote" dir="ltr">If we don't know the probability distribution of our data, we estimate it by looking at nearby data points rather than assuming a specific distribution. This is called nonparametric density estimation. Density estimation with nonparametric models: k-nearest neighbors — to estimate the unknown probability density at a query point x, we can simply measure the density of the data points in the neighborhood of x. Use kernel functions. P(x): estimated probability density at point x. N: total number of data points. X: query point. Xi: each data point. K(x, xi): kernel function that measures how close Xi is to X.</blockquote>
+<div class="explain"><p>كل اللي فات كان بيفترض شكل التوزيع (binomial أو Gaussian). السلايد ده بيقول: ولو مش عارفين الشكل؟</p>
+<p>الحل: <strong>nonparametric density estimation</strong> — بنقدّر كثافة البيانات من البيانات نفسها، من غير ما نفترض توزيع معيّن. بنبص على النقط القريبة من نقطة السؤال x، ولو النقط قريبة كتير يبقى الـ density عالية، ولو قليلة يبقى واطية.</p>
+<p>طريقتين:</p>
+<ul>
+<li><strong>k-nearest neighbors</strong>: نختار عدد k ثابت من الجيران، ونقيس كثافتهم حوالين x.</li>
+<li><strong>kernel functions</strong>: كل نقطة بتضيف "تأثير" على النقط اللي حواليها، و<strong>K(x, xi)</strong> بيقيس قرب xi من x.</li>
+</ul>
+<p>في المعادلة: P(x) هي الكثافة المقدّرة، N عدد النقط، X نقطة السؤال، Xi كل نقطة في البيانات.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> عايزين نعرف درجة ٨٠ شائعة قد إيه؟ بنبص على الدرجات حوالي ٨٠. لو فيه درجات كتير قريبة، الـ density عالية؛ لو مفيش، واطية. مفيش أي افتراض إن الدرجات Gaussian.</p></div>
+<p class="slide-ref">السلايد ٢٢ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models — mixture of Gaussians</h3>
+<blockquote class="slide-quote" dir="ltr">Each peak represents a concentration of data points. (a) A 3D plot of the mixture of Gaussians. (b) A 128-point sample of points from the mixture, together with two query points (small squares) and their 10-nearest-neighborhoods (medium and large circles).</blockquote>
+<div class="explain"><p>الشكل ده بيوضّح الـ density estimation على بيانات حقيقية الشكل: خليط من أكتر من Gaussian، مش جرس واحد.</p>
+<p>في (a) الرسمة التلاتية الأبعاد: كل قمة (<strong>peak</strong>) بتمثل تجمّع نقط. لو التوزيع جرس واحد، كان هتبقى قمة واحدة؛ لكن هنا فيه قمتين أو أكتر، وده معناه إن البيانات نفسها فيها مجموعات.</p>
+<p>في (b) عيّنة من ١٢٨ نقطة من الخليط ده، وعليها نقطتين سؤال (المربعات الصغيرة). حوالين كل مربع فيه دايرة — دي الـ <strong>10-nearest-neighborhood</strong> بتاعته، يعني الـ ١٠ نقط الأقرب ليه.</p>
+<p>واللي عايزين نوصله: كثافة النقطة = كثافة الـ ١٠ نقط اللي حواليها. لو الدايرة صغيرة ومليانة نقط، يبقى المكان ده مزدحم؛ لو الدايرة كبيرة وفاضية، يبقى المكان فاضي.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو نقطة السؤال واقعة على الحد بين القمتين، الـ ١٠ جيران بتاعتها هيكونوا من الاتنين، فالكثافة تطلع متوسطة — وده منطقي.</p></div>
+<p class="slide-ref">السلايد ٢٣ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models — choosing k</h3>
+<blockquote class="slide-quote" dir="ltr">Compares density estimation using K-nearest neighbors (KNN) with three different values of K. The density is too sensitive to the data (k=3). Provides a good balance between capturing important patterns and avoiding sensitivity to noise (k=10). Produces a smoother density estimate, potentially hiding important details (k=40). Density estimation using k-nearest-neighbors, for k = 3, 10, and 40 respectively. k = 3 is too spiky, 40 is too smooth, and 10 is just about right. The best value for k can be chosen by cross-validation.</blockquote>
+<div class="explain"><p>نفس البيانات، وتلات قيم مختلفة لـ <strong>k</strong>، وتلات نتايج مختلفة. السؤال: k تختارها إزاي؟</p>
+<ul>
+<li><strong>k = 3</strong>: المنحنى <strong>spiky</strong> جدًا، حساس لكل نقطة، والـ noise بيبان كأنه معلومة.</li>
+<li><strong>k = 10</strong>: توازن كويس — بيمسك الأنماط المهمة من غير ما يتأثر بالضجيج.</li>
+<li><strong>k = 40</strong>: ناعم زيادة عن اللزوم، وممكن يخفي تفاصيل مهمة.</li>
+</ul>
+<p>والإجابة العملية في آخر سطر: <strong>cross-validation</strong>. بنقسّم البيانات، ونجرّب قيم مختلفة، ونختار اللي بتدي أفضل نتيجة على جزء مش مستخدم في التدريب.</p>
+<p>الفكرة اللي تحملها معاك: في density estimation مفيش رقم سحري، فيه <strong>trade-off</strong> بين الحساسية والتنعيم، والـ k هي مفتاح التوازن ده.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو البيانات فيها outliers، k صغيرة هتعمل قمم وهمية حوالين كل outlier. k أكبر بتخفي الأثر ده، بس ممكن تخفي تجمّع حقيقي صغير كمان.</p></div>
+<p class="slide-ref">السلايد ٢٤ من ٤٧</p>
+<h3 dir="ltr">Naive Bayes Models — kernel width</h3>
+<blockquote class="slide-quote" dir="ltr">Different values of width w control how wide each Gaussian kernel is around a data point. Narrow kernels create a spiky density estimate. A good balance between capturing important patterns and avoiding noise (w=0.07). Wide kernels produce a smoother density estimate but may hide important details. Kernel density estimation using Gaussian kernels with w = 0.02, 0.07, and 0.20 respectively. w = 0.07 is about right.</blockquote>
+<div class="explain"><p>الطريقة التانية للـ density estimation هي <strong>kernel density estimation</strong>، وفيها بدل ما نعدّ الجيران، كل نقطة بتحط <strong>Gaussian kernel</strong> حوالينها، والكثافة النهائية = مجموع الجرس ده على كل النقط.</p>
+<p>الـ <strong>w</strong> هي عرض الجرس: قد إيه تأثير كل نقطة بيمتد حوالينها.</p>
+<ul>
+<li><strong>w = 0.02</strong>: أجراس ضيقة → منحنى spiky، كل نقطة باينة لوحدها.</li>
+<li><strong>w = 0.07</strong>: توازن كويس — بيمسك الأنماط من غير ما يبالغ في الضجيج.</li>
+<li><strong>w = 0.20</strong>: أجراس عريضة → منحنى ناعم، وممكن يخفي تفاصيل.</li>
+</ul>
+<p>لاحظ إن <strong>w</strong> هنا بتعمل نفس شغل <strong>k</strong> في السلايد اللي فات: التحكم في التنعيم. الاتنين بيحلّوا نفس المشكلة بطريقتين مختلفتين.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> الـ kernel زي ما كل طالب بيوزّع "تأثير" على الدرجات حواليه: بـ w صغيرة كل طالب بيأثر على درجته بس، وبـ w كبيرة كل طالب بيأثر على شريحة واسعة من الدرجات.</p></div>
+<p class="slide-ref">السلايد ٢٥ من ٤٧</p>
+<h3 dir="ltr">Learning With Hidden Variables: The EM Algorithm</h3>
+<blockquote class="slide-quote" dir="ltr">Many real-world problems have hidden variables (sometimes called latent variables). Expectation-maximization is an algorithm that helps with hidden variables: infer the probability that each data point belongs to each component; refit the components to the data, where each component is fitted to the entire data set with each point weighted by the probability that it belongs to that component; the process iterates until convergence ('no improvement'). For the mixture of Gaussians, initialize the mixture-model parameters arbitrarily such as their means, variances, and weights and iterate the E-step &amp; M-step. Mean update equation, with n the total weighted membership of Gaussian i. Example: Suppose we have three data points 2, 4, 8, and their probabilities of belonging to Gaussian 1 are 0.9, 0.8, 0.1.</blockquote>
+<div class="explain">
+<p>القسم التالت: مشاكل فيها <span dir="ltr">hidden variables</span> (أو <span dir="ltr">latent variables</span>) — حاجات بتأثر على البيانات وإحنا مش شايفينها، زي بيانات جاية من كذا <span dir="ltr">cluster</span> ومش عارفين كل نقطة تبع أنهي واحد. الـ <span dir="ltr">EM algorithm</span> بيحل المشكلة دي بدورتين متكررتين.</p>
+<div class="tbl-scroll"><table>
+<thead><tr><th>النقطة</th><th>القيمة</th><th>الانتماء</th><th>القيمة × الانتماء</th></tr></thead>
+<tbody>
+<tr><td><span dir="ltr">x1</span></td><td>2</td><td>0.9</td><td>1.8</td></tr>
+<tr><td><span dir="ltr">x2</span></td><td>4</td><td>0.8</td><td>3.2</td></tr>
+<tr><td><span dir="ltr">x3</span></td><td>8</td><td>0.1</td><td>0.8</td></tr>
+<tr class="total"><td>المجموع</td><td></td><td><b>1.8</b></td><td><b>5.8</b></td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li><b><span dir="ltr">E-step</span>:</b> احسب احتمال إن كل نقطة تبع كل <span dir="ltr">component</span>، على البيانات الحالية.</li>
+<li><b><span dir="ltr">M-step</span>:</b> أعِد تركيب الـ <span dir="ltr">components</span>، وكل نقطة ليها وزن = احتمال انتمائها للـ <span dir="ltr">component</span>.</li>
+<li><b>كرر الاتنين لحد الـ <span dir="ltr">convergence</span></b> — يعني لما مفيش تحسّن. في الـ <span dir="ltr">Gaussian mixture</span> بنبدأ بأي <span dir="ltr">mean</span> و<span dir="ltr">variance</span> و<span dir="ltr">weight</span>.</li>
+<li><b>البسط = مجموع (القيمة × الانتماء):</b> <span dir="ltr">1.8 + 3.2 + 0.8 = 5.8</span>.</li>
+<li><b>المقام = مجموع الانتماءات:</b> <span dir="ltr">0.9 + 0.8 + 0.1 = 1.8</span>، فالـ <span dir="ltr">mean</span> الجديدة <span dir="ltr">= 5.8 ÷ 1.8 ≈ 3.22</span>.</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span>الـ <span dir="ltr">mean</span> الجديدة <b><span dir="ltr">≈ 3.22</span></b>، وهي اللي الـ <span dir="ltr">M-step</span> بيعيد بيها التركيب.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> عندك درجات طلبة وعايز تقسّمهم لمجموعتين من غير ما حد يقولك مين فين. الـ mean الأولي ٥٠ و٩٠، والـ EM بيعدّلهم بالتدريج لحد ما يستقروا على المتوسط الحقيقي لكل مجموعة.</p></div>
+<p class="slide-ref">السلايد ٢٦ من ٤٧</p>
+<h3 dir="ltr">Learning With Hidden Variables: The EM Algorithm (variance and weight)</h3>
+<blockquote class="slide-quote" dir="ltr">The following equation calculates how spread out the data points are around the new mean of Gaussian i, including the direction of the spread. Covariance update equation. The following equation calculates the proportion of the entire dataset that belongs to Gaussian i: w_i = n_i / N, where w_i is the weight of Gaussian i in the mixture model, n_i the total weighted membership of Gaussian i, N the total number of data points. Example: Suppose we have 100 data points and after calculating membership probabilities, Gaussian 1 has a total membership of 40. Observations: the log likelihood for the final learned model slightly exceeds that of the original model, and EM increases the log likelihood of the data at every iteration.</blockquote>
+<div class="explain"><p>السلايد ده بيكمّل الـ M-step: بعد ما عدّلنا الـ mean، بنعدّل حاجتين كمان.</p>
+<p>الأولى: <strong>الانتشار</strong> حوالين الـ mean الجديد — يعني الـ variance (أو الـ covariance لو أكتر من بعد). ده بيقيس قد إيه النقط مبعّدة عن المركز، وكمان اتجاه البعاد.</p>
+<p>التانية: <strong>الوزن wi</strong> — نسبة الـ component من البيانات كلها: wi = ni ÷ N، حيث ni هو مجموع الانتماءات الموزونة، وN عدد النقط كله. مثال السلايد: ١٠٠ نقطة، وGaussian 1 مجموع انتماءاتها ٤٠ → w = ٠.٤.</p>
+<p>وفي الآخر ملاحظة مهمة جدًا للامتحان: <strong>الـ log-likelihood بيزيد مع كل iteration</strong>، ومستحيل يقل. وعشان كده الـ EM بيعتبر تقنية مستقرة، وممكن يوقف عند <strong>local maximum</strong> لو البداية وحشة.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> الـ weight هنا بيقول "المجموعة دي نسبة قد إيه من البيانات". لو w طلعت ٠.٤ و٠.٦، يبقى المجموعة التانية أكبر، وده رقم مهم لما نستخدم النموذج بعدين.</p></div>
+<p class="slide-ref">السلايد ٢٧ من ٤٧</p>
+<h3 dir="ltr">Learning Bayesian networks with hidden variables</h3>
+<blockquote class="slide-quote" dir="ltr">Example: a situation in which there are two bags of candies that have been mixed together. Candies are described by three features: in addition to the Flavor and the Wrapper, some candies have a Hole in the middle and some do not. The distribution of candies in each bag is described by a naive Bayes model: the features are independent, given the bag, but the conditional probability distribution for each feature depends on the bag. We observe the candies' features, but we don't know which bag each candy came from.</blockquote>
+<div class="explain"><p>نرجع لمثال الـ candies، بس بشكل أصعب: عندنا <strong>شنطتين اتخلطوا مع بعض</strong>، والـ candies كلها بقت في كوم واحد.</p>
+<p>كل candy بقى عندها تلات features: <strong>Flavor</strong> (طعم)، و<strong>Wrapper</strong> (لون الغلاف)، و<strong>Hole</strong> (فيه فتحة في النص ولا لأ).</p>
+<p>وكل شنطة من الاتنين بيتوصفها <strong>naive Bayes model</strong>: الـ features مستقلة عن بعض <strong>بشرط</strong> معرفة الشنطة، لكن احتمال كل feature بيعتمد على الشنطة. يعني نسبة الـ cherry في الشنطة ١ مختلفة عن الشنطة ٢، وهكذا لكل feature.</p>
+<p>والمشكلة الأساسية: إحنا بنشوف الـ features كلها، لكن <strong>مش عارفين كل candy جاية من أنهي شنطة</strong>. المتغير المخفي هنا هو <strong>Bag</strong>، وهو اللي الـ EM هيتعلمه.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> زي ما يكون عندك طلبة من مدرستين متخلطين، وعارف كل طالب درجاته واهتماماته، لكن مش عارف هو من مدرسة إيه — وعايز تستنتج ده من الأنماط.</p></div>
+<p class="slide-ref">السلايد ٢٨ من ٤٧</p>
+<h3 dir="ltr">Learning Bayesian networks with hidden variables — expected counts</h3>
+<blockquote class="slide-quote" dir="ltr">The expected count of N(Bag = 1) is the sum, over all candies, of the probability that the candy came from Bag 1. N_hat(Bag=1): estimated number of candies from Bag 1 (we don't know the actual number). N: total number of candies in both bags. Sum from candy 1 to candy N of its probability. Add the probability of every candy belonging to Bag 1, then divide by the total number of candies to estimate the proportion that came from Bag 1.</blockquote>
+<div class="explain"><p>بدل ما نقول "الشنطة ١ فيها كام candy؟" — وهو رقم مش عارفينه — بنحسب <strong>العدد المتوقع</strong> (expected count).</p>
+<p>الطريقة: لكل candy، خد احتمال إنها جاية من الشنطة ١، واجمع الاحتمالات دي على كل الـ candies. المجموع ده هو تقديرنا لعدد الـ candies اللي جاية من الشنطة ١.</p>
+<p>وبعدين نقسم على <strong>N</strong> (العدد الكلي للـ candies في الكوم) عشان نطلع <strong>نسبة</strong> الشنطة ١.</p>
+<p>الفرق بين "عدد" و"احتمال": الرقم ٠.٩ لـ candy واحدة مش معناه إنها جاية من الشنطة ١، معناه إنها جاية منها باحتمال ٩٠٪. ولما نجمع الكسور دي على كل الـ candies، المجموع بيدينا عدد تقديري منطقي.</p>
+<p>وده بالظبط الـ <strong>E-step</strong>: تقدير المتغيرات المخفية بالاحتمالات، مش بقرار حاسم.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو ١٠ candies وانتماءاتهم للشنطة ١ هي ٠.٩، ٠.٨، ٠.٧، ٠.٦، ٠.٥، ٠.٤، ٠.٣، ٠.٢، ٠.١، ٠.١ → المجموع ٤.٦، يعني الشنطة ١ فيها ٤.٦ candy تقريبًا من ١٠.</p></div>
+<p class="slide-ref">السلايد ٢٩ من ٤٧</p>
+<h3 dir="ltr">Learning Bayesian networks with hidden variables — worked table</h3>
+<blockquote class="slide-quote" dir="ltr">Table: Candy / Probability it came from Bag 1. Candy 1: 0.9, Candy 2: 0.7, Candy 3: 0.2, Candy 4: 0.6. Total: 2.4. The estimated number of candies from Bag 1 is 2.4. We divide by the total number of candies (4): 0.6. That means the algorithm estimates that 60% of the candies came from Bag 1.</blockquote>
+<div class="explain">
+<p>السلايد ده مثال محلول على نفس الفكرة، وخلي بالك على الحساب لأنه سؤال امتحان جاهز. عندنا 4 <span dir="ltr">candies</span>، واحتمالات انتمائهم للشنطة 1:</p>
+<div class="tbl-scroll"><table>
+<thead><tr><th>الـ <span dir="ltr">candy</span></th><th><span dir="ltr">P(Bag = 1)</span></th></tr></thead>
+<tbody>
+<tr><td><span dir="ltr">Candy 1</span></td><td>0.9</td></tr>
+<tr><td><span dir="ltr">Candy 2</span></td><td>0.7</td></tr>
+<tr><td><span dir="ltr">Candy 3</span></td><td>0.2</td></tr>
+<tr><td><span dir="ltr">Candy 4</span></td><td>0.6</td></tr>
+<tr class="total"><td>المجموع</td><td><b>2.4</b></td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li><b>العدد المتوقع = مجموع الاحتمالات:</b> <span dir="ltr">0.9 + 0.7 + 0.2 + 0.6 = 2.4</span>.</li>
+<li><b>نقسم على العدد الكلي (4):</b> <span dir="ltr">2.4 ÷ 4 = 0.6</span>.</li>
+<li><b>يعني الـ <span dir="ltr">algorithm</span> بيقدّر إن 60% من الـ <span dir="ltr">candies</span> جاية من الشنطة 1.</b></li>
+<li><b>الرقم طلع كسر (2.4) وده طبيعي،</b> لأننا بنشتغل بالاحتمالات مش بقرارات.</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span>العدد المتوقع <b>2.4</b>، ونسبة الشنطة 1 <b>0.6</b>.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> لو كل الاحتمالات كانت ١، كان المجموع ٤ والنسبة ١ — يعني كل الـ candies من الشنطة ١. ولو كلها ٠، النسبة ٠. أي قيمة بينهم معناها إن فيه خلط.</p></div>
+<p class="slide-ref">السلايد ٣٠ من ٤٧</p>
+<h3 dir="ltr">Learning Bayesian networks with hidden variables — Bayes&#x27; rule</h3>
+<blockquote class="slide-quote" dir="ltr">Using Bayes' rule and applying conditional independence: what is the probability that a candy came from Bag 1, given its flavor, wrapper, and whether it has a hole? Numerator (top): calculate how likely the candy's features are if it came from Bag 1, and multiply by the probability of Bag 1. Denominator (bottom): calculate the same thing for both bags (Bag 1 and Bag 2) and add them together.</blockquote>
+<div class="explain">
+<p>ده قلب الـ <span dir="ltr">E-step</span>: إزاي نحسب احتمال إن <span dir="ltr">candy</span> معيّنة جاية من الشنطة 1، وإحنا شايفين الـ <span dir="ltr">flavor</span> والـ <span dir="ltr">wrapper</span> والـ <span dir="ltr">hole</span> بتاعها؟ بنستخدم <span dir="ltr">Bayes' rule</span>:</p>
+<p class="formula">P(Bag=1 | features) = [P(features | Bag=1) × P(Bag=1)] ÷ P(features)</p>
+<div class="tbl-scroll"><table>
+<thead><tr><th>الشنطة</th><th>البسط: <span dir="ltr">P(features | Bag) × P(Bag)</span></th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.3</td></tr>
+<tr><td>2</td><td>0.1</td></tr>
+<tr class="total"><td>المقام (المجموع)</td><td><b>0.4</b></td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li><b>البسط لكل شنطة:</b> احتمال الـ <span dir="ltr">features</span> لو الشنطة 1 × احتمال الشنطة 1 <span dir="ltr">= 0.3</span>، وللشنطة 2 <span dir="ltr">= 0.1</span>.</li>
+<li><b>المقام = مجموع البسطين:</b> <span dir="ltr">0.3 + 0.1 = 0.4</span>.</li>
+<li><b><span dir="ltr">P(Bag=1 | features) = 0.3 ÷ 0.4 = 0.75</span></b>، والشنطة 2 بتاخد <span dir="ltr">0.25</span>.</li>
+<li><b>القسمة دي هي اللي بتخلي الاحتمالات مجموعها 1،</b> فالناتج دايماً بين 0 و1.</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span>احتمال الشنطة 1 <b>0.75</b> والشنطة 2 <b>0.25</b> — وده اللي بيغذي الـ <span dir="ltr">M-step</span>.</p>
+<p>وهنا بيظهر دور <span dir="ltr">conditional independence</span>: الـ <span dir="ltr">features</span> مستقلة بشرط الشنطة، فبنضرب احتمالاتهم في بعض بدل ما نحتاج جدول ضخم.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> لو البسط للشنطة ١ طلع ٠.٣ وللشنطة ٢ طلع ٠.١، يبقى المقام ٠.٤، واحتمال الشنطة ١ = ٠.٣ ÷ ٠.٤ = ٠.٧٥. المنطق: نقارن كل شنطة بمجموع الاتنين.</p></div>
+<p class="slide-ref">السلايد ٣١ من ٤٧</p>
+<h3 dir="ltr">Learning Bayesian networks with hidden variables — expected cherry count</h3>
+<blockquote class="slide-quote" dir="ltr">The expected count of cherry candies from bag 1 is given by the sum over cherry candies of P(Bag = 1 | candy). Example: suppose we have 4 Cherry candies, and their probabilities of coming from Bag 1 are 0.9, 0.7, 0.4, 0.2. The expected number of Cherry candies from Bag 1 is 0.9 + 0.7 + 0.4 + 0.2 = 2.2.</blockquote>
+<div class="explain">
+<p>هنا بنطبّق نفس فكرة العدد المتوقع، لكن على حالة معيّنة: الـ <span dir="ltr">cherry</span> اللي جاية من الشنطة 1.</p>
+<div class="tbl-scroll"><table>
+<thead><tr><th>الـ <span dir="ltr">cherry</span></th><th><span dir="ltr">P(Bag = 1 | candy)</span></th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.9</td></tr>
+<tr><td>2</td><td>0.4</td></tr>
+<tr><td>3</td><td>0.7</td></tr>
+<tr><td>4</td><td>0.2</td></tr>
+<tr class="total"><td>المجموع</td><td><b>2.2</b></td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li><b>مش بنعدّ كل الـ <span dir="ltr">cherry</span>،</b> إحنا بنجمع احتمال الشنطة 1 للـ <span dir="ltr">cherry</span> بس.</li>
+<li><b>المجموع:</b> <span dir="ltr">0.9 + 0.4 + 0.7 + 0.2 = 2.2</span> — ده العدد المتوقع للـ <span dir="ltr">cherry</span> من الشنطة 1.</li>
+<li><b>نفس الخطوة تتكرر على الـ <span dir="ltr">lime</span>،</b> ومجموع الاتنين هو العدد المتوقع الكلي للـ <span dir="ltr">candies</span>.</li>
+<li><b>الفرق عن السلايد اللي قبل اللي فات:</b> هناك جمعنا على كل الـ <span dir="ltr">candies</span>، وهنا على الـ <span dir="ltr">cherry</span> بس — نفس الخطوة مفلترة على حالة، وهي اللي بتدينا العدّادات اللي نحسب منها الـ <span dir="ltr">parameters</span> الجديدة.</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span>العدد المتوقع للـ <span dir="ltr">cherry</span> من الشنطة 1 هو <b>2.2</b>.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> لو عايزين عدد الـ lime المتوقع من الشنطة ١، نجمع نفس الاحتمالات بس على الـ lime candies. ومجموع الاتنين لازم يساوي العدد الكلي المتوقع للشنطة ١.</p></div>
+<p class="slide-ref">السلايد ٣٢ من ٤٧</p>
+<h3 dir="ltr">Learning Bayesian networks with hidden variables — normalized update</h3>
+<blockquote class="slide-quote" dir="ltr">The update is given by the normalized expected counts as follows: probability = expected count of the specific case / expected count of all cases under that condition. Example: expected Cherry candies from Bag 1 = 240, expected total candies from Bag 1 = 400. So the updated probability is 0.6 (60%).</blockquote>
+<div class="explain">
+<p>آخر خطوة في الـ <span dir="ltr">M-step</span>: نحوّل العدّادات المتوقعة لـ <span dir="ltr">probabilities</span> جديدة. القاعدة: النسبة = العدد المتوقع للحالة المطلوبة ÷ العدد المتوقع لكل الحالات تحت نفس الشرط.</p>
+<div class="tbl-scroll"><table>
+<thead><tr><th>البند</th><th>الحساب</th><th>الناتج</th></tr></thead>
+<tbody>
+<tr><td>العدد المتوقع للـ <span dir="ltr">cherry</span> من الشنطة 1</td><td>240</td><td></td></tr>
+<tr><td>العدد المتوقع الكلي للـ <span dir="ltr">candies</span> من الشنطة 1</td><td>400</td><td></td></tr>
+<tr><td>النسبة <span dir="ltr">θ</span></td><td>240 ÷ 400</td><td><b>0.6</b></td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li><b>نقسم عدد الحالة على العدد الكلي تحت نفس الشرط:</b> <span dir="ltr">240 ÷ 400</span>.</li>
+<li><b>الناتج 0.6</b> — يعني 60% من الـ <span dir="ltr">candies</span> جاية من الشنطة 1.</li>
+<li><b>الكلمة المفتاحية في السلايد هي <span dir="ltr">normalized</span>:</b> بعد القسمة النسب مجموعها 1، وده شرط أي توزيع احتمالي.</li>
+<li><b>بعد التحديث ده،</b> نرجع تاني للـ <span dir="ltr">E-step</span> ونعيد الحساب بالـ <span dir="ltr">parameters</span> الجديدة.</li>
+</ol>
+<p class="final"><span class="f-lbl">الناتج</span><b><span dir="ltr">θ = 0.6</span></b>، ولو الـ <span dir="ltr">lime</span> طلع 160 يبقى <span dir="ltr">160 ÷ 400 = 0.4</span> ومجموعهم 1.</p>
+</div>
+<div class="example"><p><strong>مثال تاني:</strong> لو طلع ٢٤٠ cherry من ٤٠٠، يبقى ١٦٠ lime، و١٦٠ ÷ ٤٠٠ = ٠.٤، ومجموعهم ١. أي إن مجموع الاحتمالات لازم يساوي واحد دايمًا.</p></div>
+<p class="slide-ref">السلايد ٣٣ من ٤٧</p>
+<h3 dir="ltr">Mixture models and Bayesian networks</h3>
+<blockquote class="slide-quote" dir="ltr">(a) A mixture model for candy. The proportions of different flavors, wrappers, presence of holes depend on the bag, which is not observed. (b) Bayesian network for a Gaussian mixture. The mean and covariance of the observable variables X depend on the component C. C represents the hidden component (cluster) that generated the data. X is the observed data.</blockquote>
+<div class="explain"><p>السلايد ده بيجمع كل حاجة في شكل واحد، والرسمتين هما خلاصة القسم كله.</p>
+<p>في (a): <strong>mixture model</strong> للـ candy. نسب الـ flavor والـ wrapper والـ hole كلها بتعتمد على <strong>Bag</strong>، والـ Bag <strong>مش مشاهدة</strong>. الشنطة هي المتغير المخفي اللي فوق، وكل الـ features تحت بتتولد منها.</p>
+<p>في (b): نفس الشكل لكن للـ <strong>Gaussian mixture</strong>. هنا <strong>C</strong> هو الـ component (الـ cluster) المخفي اللي ولّد البيانات، و<strong>X</strong> هي البيانات المشاهدة. الـ mean والـ covariance بتوع X بيعتمدوا على C.</p>
+<p>الفرق بين الرسمتين بس في نوع التوزيع: في (a) توزيعات منفصلة (discrete)، وفي (b) Gaussians. والهيكل واحد: <strong>مخفي فوق، مشاهَد تحت</strong>.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> في بيانات العملاء: C = نوع العميل (مخفي)، وX = مشترياته (مشاهدة). الـ Gaussian mixture بيفترض إن كل نوع عميل عنده توزيع مشتريات مختلف.</p></div>
+<p class="slide-ref">السلايد ٣٤ من ٤٧</p>
+<h3 dir="ltr">EM convergence — log-likelihood graphs</h3>
+<blockquote class="slide-quote" dir="ltr">Graphs showing the log likelihood of the data, L, as a function of the EM iteration: (a) graph for the Gaussian mixture model, (b) graph for the Bayesian network. Both graphs show that the log-likelihood increases as EM iterates, then stabilizes (converges).</blockquote>
+<div class="explain"><p>الرسمتين دول بيثبتوا اللي قلناه: الـ <strong>log-likelihood</strong> بيزيد مع كل iteration، وبعدين يثبت.</p>
+<p>على المحور الأفقي رقم الـ iteration، وعلى الرأسي L. المنحنى بيطلع بسرعة في الأول، وبعدين ميله يقل، وفي الآخر يبقى خط أفقي تقريبًا — وده <strong>convergence</strong>.</p>
+<p>الرسمة (a) للـ Gaussian mixture، و(b) للـ Bayesian network. الشكلين مختلفين شوية، لكن السلوك واحد، وده اللي بيخلي الـ EM خوارزمية موثوقة.</p>
+<p>لكن خلّي بالك: الثبات ده <strong>local</strong>. لو بدأت من نقطة وحشة، ممكن توصل لقمة صغيرة وتسيب القمة الحقيقية. عشان كده الـ EM بيتكرر أكتر من مرة ببدايات مختلفة.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> زي ما تكون بتطلع جبل مش شايف قمته: كل خطوة لفوق، لكن لو بدأت من وادي مش هتعرف إن فيه قمة أعلى في الناحية التانية.</p></div>
+<p class="slide-ref">السلايد ٣٥ من ٤٧</p>
+<h3 dir="ltr">Learning hidden Markov models (HMMs)</h3>
+<blockquote class="slide-quote" dir="ltr">The goal is to learn how an HMM works and how to estimate its probabilities when some states are hidden. EM helps us calculate the probability of moving from one hidden state to another. Example from Sunny to Rainy. An HMM is a Bayesian Network that repeats over time, with one hidden state variable at each time step. Each data sample is a sequence of observations collected over a limited number of time steps. Transition probability from state i to state j: calculate the expected proportion of times that the system undergoes a transition to state j when in state i. Top (numerator): expected number of transitions from i to j. Bottom (denominator): expected number of times the system is in state i. The updated transition probability.</blockquote>
+<div class="explain"><p>الـ <strong>HMM</strong> هو تطبيق الـ EM على <strong>sequences</strong> — بيانات ماشية مع الوقت، مش observations منفصلة.</p>
+<p>تعريف السلايد: الـ HMM هو Bayesian network بيتكرر على الزمن، وفيه <strong>hidden state</strong> واحد في كل خطوة زمنية، وكل عيّنة بيانات = سلسلة observations على عدد محدود من الخطوات.</p>
+<p>الهدف: نتعلم الـ probabilities بتاعته وإحنا مش شايفين الـ states.</p>
+<p>وأهم parameter هو <strong>transition probability</strong> من state i لـ state j: نسبة المرات اللي النظام بيتحوّل فيها لـ j وهو في i. بنحسبها بعدّادات متوقعة:</p>
+<ul>
+<li><strong>فوق</strong>: العدد المتوقع للتحولات من i لـ j.</li>
+<li><strong>تحت</strong>: العدد المتوقع للمرات اللي النظام كان فيها في i.</li>
+</ul>
+<p>مثال السلايد: من <strong>Sunny</strong> لـ <strong>Rainy</strong> — الطقس الحقيقي مش بنشوفه، بس بنستنتجه من السلوك على مدى أيام.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو في ٣٠ يوم، ٢٠ منهم مشمس، وفي ١٢ من الـ ٢٠ دول اليوم اللي بعده كان مطير → احتمال التحول من مشمس لمطير = ١٢ ÷ ٢٠ = ٠.٦.</p></div>
+<p class="slide-ref">السلايد ٣٦ من ٤٧</p>
+<h3 dir="ltr">Unrolled HMM</h3>
+<blockquote class="slide-quote" dir="ltr">How an HMM is expanded over time. An unrolled dynamic Bayesian network that represents a hidden Markov model. Rain = hidden state (we don't directly observe the weather state). Umbrella = observed evidence (we observe whether someone carries an umbrella). The weather today influences the weather tomorrow. The weather influences whether an umbrella is observed.</blockquote>
+<div class="explain"><p>الرسمة دي بتفك الـ HMM على الزمن — وده اللي اسمه <strong>unrolled</strong>: نفس الشبكة مكررة في كل خطوة.</p>
+<p>في كل يوم عندنا متغيرين:</p>
+<ul>
+<li><strong>Rain</strong>: الحالة المخفية — إحنا مش بنشوف الجو، مش عارفين بيمطر ولا لأ.</li>
+<li><strong>Umbrella</strong>: الدليل المشاهَد — بنشوف الشخص شايل شمسية ولا لأ.</li>
+</ul>
+<p>الأسهم نوعين: سهم أفقي من Raint لـ Raint+1 (جو النهاردة بيأثر على جو بكرة = <strong>transition</strong>)، وسهم رأسي من Rain لـ Umbrella في نفس اليوم (الجو بيأثر على الشمسية = <strong>observation/emission</strong>).</p>
+<p>والشكل ده هو اللي بيسمح للـ EM إنه يشتغل: بيعمل inference على الـ states المخفية من الأدلة المشاهدة، وبعدين يحدّث الـ probabilities.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> نفس الشكل مستخدم في التعرف على الكلام: الكلمة المخفية (state) والموجة المسموعة (observation)، وفي تمويل: حالة السوق المخفية وأسعار البورصة المشاهدة.</p></div>
+<p class="slide-ref">السلايد ٣٧ من ٤٧</p>
+<h3 dir="ltr">General equation of EM</h3>
+<blockquote class="slide-quote" dir="ltr">X: all the observed values in all the examples. Z: all the hidden variables for all the examples. theta: all the parameters for the probability model. Use the current model to estimate the hidden variables, then use those estimates to find better model parameters. The E-step is the computation of the summation: calculate the probabilities of the hidden variables using the current model. In the candy example, we estimate the probability that each candy came from Bag 1 or Bag 2. The M-step is the maximization of this expected log likelihood with respect to the parameters. Use the estimated hidden-variable probabilities to update the model parameters to make the model fit the data better.</blockquote>
+<div class="explain"><p>ده الشكل العام للـ EM، والرموز التلاتة لازم تكون واضحة:</p>
+<ul>
+<li><strong>X</strong>: كل القيم المشاهدة في كل الأمثلة.</li>
+<li><strong>Z</strong>: كل المتغيرات المخفية في كل الأمثلة.</li>
+<li><strong>θ</strong>: كل الـ parameters بتاعة النموذج.</li>
+</ul>
+<p>والفكرة في سطر واحد: استخدم النموذج الحالي عشان تقدّر الـ hidden variables، وبعدين استخدم التقديرات دي عشان تلاقي parameters أحسن.</p>
+<p><strong>E-step</strong> = حساب الجمع (summation): احسب احتمالات الـ hidden variables بالنموذج الحالي. في مثال الـ candy: احتمال إن كل candy جاية من شنطة ١ أو ٢.</p>
+<p><strong>M-step</strong> = تكبير الـ expected log-likelihood بالنسبة للـ parameters: استخدم الاحتمالات اللي قدّرتها عشان تحدّث الـ parameters، فيبقى النموذج أقرب للبيانات.</p>
+<p>وكل خطوة بتحسّن النموذج، والدورة تتكرر لحد الثبات.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو الامتحان طلب تعريف الـ EM في تلات سطور: E بيقدّر المخفي، M بيحدّث الـ parameters، والاتنين بيتكرروا لحد الـ convergence. التلاتة دول كفاية.</p></div>
+<p class="slide-ref">السلايد ٣٨ من ٤٧</p>
+<h3 dir="ltr">Summary</h3>
+<blockquote class="slide-quote" dir="ltr">Bayesian learning methods formulate learning as a form of probabilistic inference, using the observations to update a prior distribution over hypotheses. Maximum a posteriori (MAP) learning selects a single most likely hypothesis given the data. Maximum-likelihood learning simply selects the hypothesis that maximizes the likelihood of the data; it is equivalent to MAP learning with a uniform prior. Naive Bayes learning is a particularly effective technique that scales. When some variables are hidden, local maximum likelihood solutions can be found using the EM algorithm. Nonparametric models represent a distribution using the collection of data points.</blockquote>
+<div class="explain"><p>ملخص الفصل في خمس نقط، وكل نقطة ليها سلايد سبق شرحه:</p>
+<ul>
+<li><strong>Bayesian learning</strong>: التعلم = probabilistic inference، بنستخدم البيانات عشان نحدّث prior على الـ hypotheses.</li>
+<li><strong>MAP</strong>: نختار hypothesis واحدة أعلى posterior.</li>
+<li><strong>ML</strong>: نختار اللي بتكبّر likelihood البيانات، وهي نفس MAP لو الـ prior uniform.</li>
+<li><strong>Naive Bayes</strong>: تقنية فعّالة وبتتوسّع مع المشاكل الكبيرة (2n+1 parameters).</li>
+<li><strong>EM</strong>: لما فيه hidden variables، بنلاقي local maximum likelihood solutions.</li>
+<li><strong>Nonparametric models</strong>: بتمثل التوزيع بمجموعة النقط نفسها، من غير افتراض شكل.</li>
+</ul>
+<p>لو حفظت الخمس نقط دول، يبقى عندك خريطة الفصل كله في دماغك.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> أكتر سؤال بيتكرر من الفصل ده: الفرق بين MAP و ML، وإمتى يكونوا نفس الحاجة. الإجابة: نفس الحاجة لما الـ prior uniform.</p></div>
+<h2>Unsupervised Learning</h2>
+<p>الديك التانية: ٩ سلايد على unsupervised learning وclustering. بتكمّل الفصل ٢٠ من ناحية الـ hidden variables، وفيها تداخل مع الـ Gaussian mixture اللي شرحناه فوق، وهنشاور عليه بدل ما نعيده.</p>
+<p class="slide-ref">السلايد ٣٩ من ٤٧</p>
+<h3 dir="ltr">Unsupervised Learning</h3>
+<blockquote class="slide-quote" dir="ltr">Unsupervised Learning (title slide of the second deck).</blockquote>
+<div class="explain"><p>من هنا نبدأ الديك التانية — <strong>Unsupervised Learning</strong> — وهي ٩ سلايد بس، لكنها بتكمّل الفصل بشكل طبيعي.</p>
+<p>ليه بتكمّل؟ لأن الفصل ٢٠ كله كان بيدور على <strong>hidden variables</strong>: المتغير المخفي هو ببساطة المتغير اللي إحنا مش بنشوفه. وفي <strong>unsupervised learning</strong> مفيش labels من الأصل — يعني مفيش حد قالنا الإجابة الصح — فالـ algorithm بيدوّر على التركيب المخفي في البيانات لوحده.</p>
+<p>الـ <strong>Gaussian mixture</strong> اللي شفناه في السلايد ٢٥ و٣٣ هو نفسه clustering. والـ <strong>EM</strong> هو اللي بيدرّبه. يعني إحنا مش هندخل حاجة جديدة، إحنا هنشوف نفس الأدوات من زاوية تطبيقية.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> خلاصة الربط: supervised = عندك labels، unsupervised = مفيش labels، hidden variables = متغيرات مش مشاهدة. والفصل ده بيجمع التلاتة في فكرة واحدة.</p></div>
+<p class="slide-ref">السلايد ٤٠ من ٤٧</p>
+<h3 dir="ltr">What is Unsupervised Learning?</h3>
+<blockquote class="slide-quote" dir="ltr">Unsupervised learning is a type of Machine Learning where the data has NO labels. The algorithm tries to discover patterns by itself. No correct answer is given. Example: we have a list of customers, but we don't know who buys what, which group each person belongs to. The machine tries to group similar customers together. Main goal: grouping, pattern discovery, hidden relationships.</blockquote>
+<div class="explain"><p>تعريف مباشر: <strong>unsupervised learning</strong> نوع من الـ machine learning البيانات فيه <strong>من غير labels</strong>. مفيش إجابة صح مكتوبة، والـ algorithm بيحاول يكتشف الأنماط بنفسه.</p>
+<p>الفرق عن الـ supervised في مثال: لو بنعلّم موديل يميّز spam، إحنا بنعطيه إيميلات ومكتوب جنبها spam/not spam. هنا لأ — بنعطيه البيانات ونسيبه هو يلاقي التركيب.</p>
+<p>المثال في السلايد: عندنا قائمة عملاء، ومش عارفين مين بيشتري إيه ولا كل واحد تبع أنهي مجموعة. الماكينة بتحاول تجمّع العملاء المتشابهين مع بعض.</p>
+<p>والهدف الأساسي تلات حاجات: <strong>grouping</strong> (تجميع)، و<strong>pattern discovery</strong> (اكتشاف أنماط)، و<strong>hidden relationships</strong> (علاقات مخفية).</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> مثال تاني: عندك ١٠٠٠ صورة من غير تسميات. الـ unsupervised بيلاقي إن فيه صور فيهم بحر وصور فيهم جبال، من غير ما حد يقول له الكلمات دي.</p></div>
+<p class="slide-ref">السلايد ٤١ من ٤٧</p>
+<h3 dir="ltr">Uses in real life</h3>
+<blockquote class="slide-quote" dir="ltr">1. Customer Grouping (Marketing): group customers based on similar interests or shopping habits; helps companies send targeted advertisements. 2. Detecting Unusual Credit Card Transactions: identify transactions that look different from normal spending patterns, which may indicate fraud. 3. Organizing News Articles: group similar news articles together, such as sports, politics, and technology, without manually labeling each article. 4. Product Recommendations (Amazon &amp; Netflix): discover similarities between products, movies, or users to suggest items that customers might like.</blockquote>
+<div class="explain"><p>أربع استخدامات حقيقية، وكل واحدة منها بتستخدم نفس الفكرة (تجميع المتشابه):</p>
+<ol>
+<li><strong>تجميع العملاء (marketing)</strong>: بنقسّم العملاء حسب الاهتمامات أو عادات الشراء، والشركة تبعت إعلانات مستهدفة لكل مجموعة.</li>
+<li><strong>كشف عمليات الكارت الغريبة</strong>: أي transaction شكلها مختلف عن النمط الطبيعي بتاعتك بتتعلّم كـ anomaly، وممكن تكون fraud.</li>
+<li><strong>ترتيب الأخبار</strong>: بنجمّع المقالات المتشابهة (رياضة، سياسة، تكنولوجيا) من غير ما حد يكتب label لكل مقال.</li>
+<li><strong>الترشيحات في Amazon و Netflix</strong>: بيكتشفوا التشابه بين المنتجات والأفلام والمستخدمين، ويقترحوا اللي ممكن يعجبك.</li>
+</ol>
+<p>لاحظ إن التلاتة الأولى مبنية على clustering، والرابعة على تشابه (similarity) بين عناصر.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> نفس الفكرة في الطب: تجميع المرضى حسب التحاليل عشان تكتشف أنواع فرعية من مرض واحد، من غير ما حد يصنّفهم مقدمًا.</p></div>
+<p class="slide-ref">السلايد ٤٢ من ٤٧</p>
+<h3 dir="ltr">Clustering</h3>
+<blockquote class="slide-quote" dir="ltr">Group similar things together. Example algorithms: K-Means, DBSCAN, Hierarchical clustering, Gaussian Mixture Models.</blockquote>
+<div class="explain"><p><strong>Clustering</strong> هو أشهر تطبيق للـ unsupervised: نجمّع الحاجات المتشابهة مع بعض في مجموعات.</p>
+<p>الأربع algorithms اللي في السلايد:</p>
+<ul>
+<li><strong>K-Means</strong>: بتحدد عدد الـ clusters k، وكل نقطة تروح لأقرب مركز. (السلايد الجاي بالتفصيل.)</li>
+<li><strong>DBSCAN</strong>: بتجمّع حسب الكثافة، ومش محتاجة k، وبتعرف تعزل الـ noise.</li>
+<li><strong>Hierarchical clustering</strong>: بتبني شجرة تجميع من الأسفل للأعلى، وبتديك كل مستويات التجميع مرة واحدة.</li>
+<li><strong>Gaussian Mixture Models</strong>: نفس الـ mixture اللي شرحناه في السلايد ٢٥ و٣٣، وبيتدرّب بالـ EM.</li>
+</ul>
+<p>وهنا <strong>التداخل بين الديكين</strong> واضح: GMM هو آخر عنصر هنا، وهو نفسه موضوع السلايدات ٢٥، ٢٦، ٣٣ من الفصل. مش هنعيد شرحه، بس الفكرة إنه clustering ناعم — كل نقطة بتاخد احتمال لكل cluster، مش عضوية حاسمة.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> K-Means = عضوية حاسمة (النقطة تنتمي لمجموعة واحدة). GMM = عضوية احتمالية (٧٠٪ هنا و٣٠٪ هناك). ده الفرق الجوهري بينهم.</p></div>
+<p class="slide-ref">السلايد ٤٣ من ٤٧</p>
+<h3 dir="ltr">K-Means</h3>
+<blockquote class="slide-quote" dir="ltr">1. Choose number of clusters K. 2. Pick K random points as centers. 3. Assign each point to the nearest center. 4. Recalculate each center (calculate the mean of the points in each cluster): Center = (X1+X2)/2, (Y1+Y2)/2. 5. Repeat step 3: assign and step 4: recalculate. 6. Stop when centers don't move anymore. Table of 16 points with X, Y, Cluster columns; scatter plot.</blockquote>
+<div class="explain"><p>خطوات K-Means ست خطوات، وكلهم مكتوبين في السلايد:</p>
+<ol>
+<li>اختار عدد الـ clusters <strong>K</strong>.</li>
+<li>اختار K نقط عشوائية كـ <strong>centers</strong>.</li>
+<li>وزّع كل نقطة على <strong>أقرب center</strong>.</li>
+<li>احسب الـ center الجديد = متوسط نقط الـ cluster: (X1+X2+...) ÷ العدد، ونفس الحكاية لـ Y.</li>
+<li>كرر الخطوة ٣ و٤.</li>
+<li>قف لما الـ centers ما تتحركش تاني.</li>
+</ol>
+<p>والمسافة بين أي نقطة وأي center بتتحسب بمسطرة فيثاغورس: الجذر التربيعي لـ (x − a)² + (y − b)²، والنقطة بتروح لأقرب center.</p>
+<p>والجدول في السلايد فيه <strong>١٦ نقطة</strong> على <strong>٤ clusters</strong>، كل واحد فيهم ٤ نقط: الأول (٢،٣) (٣،٤) (٢،٥) (١،٤)، والتاني (٨،٢) (٩،١) (٨،٣) (١٠،٢)، والتالت (٣،٩) (٤،٨) (٥،٩) (٣،١٠)، والرابع (٩،٩) (١٠،١٠) (٩،٨) (١٠،٩). وده التوزيع اللي الـ centers وصلت له بعد التكرار.</p>
+<p>ملاحظة مهمة: الـ K تختارها إنت، والخوارزمية مش بتقولك K الصح.</p><table>
+<tr><th>X</th><th>Y</th><th>Cluster</th></tr>
+<tr><td>2</td><td>3</td><td>1</td></tr>
+<tr><td>3</td><td>4</td><td>1</td></tr>
+<tr><td>2</td><td>5</td><td>1</td></tr>
+<tr><td>1</td><td>4</td><td>1</td></tr>
+<tr><td>8</td><td>2</td><td>2</td></tr>
+<tr><td>9</td><td>1</td><td>2</td></tr>
+<tr><td>8</td><td>3</td><td>2</td></tr>
+<tr><td>10</td><td>2</td><td>2</td></tr>
+<tr><td>3</td><td>9</td><td>3</td></tr>
+<tr><td>4</td><td>8</td><td>3</td></tr>
+<tr><td>5</td><td>9</td><td>3</td></tr>
+<tr><td>3</td><td>10</td><td>3</td></tr>
+<tr><td>9</td><td>9</td><td>4</td></tr>
+<tr><td>10</td><td>10</td><td>4</td></tr>
+<tr><td>9</td><td>8</td><td>4</td></tr>
+<tr><td>10</td><td>9</td><td>4</td></tr>
+</table></div>
+<div class="example"><p><strong>مثال تاني:</strong> مثال صغير: نقط (٢،٢) و(٣،٣) و(١٠،١٠) و(١١،١١)، وK=٢. لو البداية (٢،٢) و(١٠،١٠)، النقطتين الأولانيين يروحوا للأول والتانيتين للتاني، والـ centers يفضلوا زي ما هم → وقفنا.</p></div>
+<p class="slide-ref">السلايد ٤٤ من ٤٧</p>
+<h3 dir="ltr">K-Means on the Iris dataset</h3>
+<blockquote class="slide-quote" dir="ltr">Dataset: https://www.kaggle.com/datasets/uciml/iris. 150 records 'flowers'. Type: setosa, versicolor, virginica.</blockquote>
+<div class="explain"><p>السلايد ده بيوريك تجربة حقيقية: <strong>Iris dataset</strong> — ١٥٠ سجل لأزهار، كل سجل فيه قياسات (طول وعرض الورقة والتويج)، وكل زهرة تبع واحد من تلات أنواع: <strong>setosa</strong>، <strong>versicolor</strong>، <strong>virginica</strong>.</p>
+<p>الفكرة اللي عايزين نوصلها: الـ K-Means بيشتغل على الـ <strong>measurements</strong> بس، من غير ما يشوف النوع. وبعد ما يخلص، بنقارن الـ clusters اللي طلعها بالأنواع الحقيقية.</p>
+<p>لو طلعت الـ clusters قريبة من الأنواع، يبقى القياسات فعلاً بتفرّق بينهم. وده اختبار حقيقي للـ unsupervised: الموديل ما شافش الإجابة، فالتطابق دليل إن فيه نمط حقيقي في البيانات.</p>
+<p>وعمليًا: من أشهر datasets في الكورسات، وبيستخدموه للمقارنة بين الـ algorithms.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> Iris حالة سهلة: setosa منفصلة تقريبًا لوحدها، لكن versicolor وvirginica بيتداخلوا شوية — فتلاقي K-Means بيغلط في الحد الفاصل بينهم، وده طبيعي.</p></div>
+<p class="slide-ref">السلايد ٤٥ من ٤٧</p>
+<h3 dir="ltr">DBSCAN — introduction</h3>
+<blockquote class="slide-quote" dir="ltr">DBSCAN (Density-Based Spatial Clustering of Applications with Noise). DBSCAN is a clustering algorithm that groups points that are close together and separates points that are far away. Unlike K-Means: it does NOT need number of clusters, it finds clusters automatically, it can detect noise / outliers.</blockquote>
+<div class="explain"><p><strong>DBSCAN</strong> اختصار لـ <em>Density-Based Spatial Clustering of Applications with Noise</em>، واسمه بيوصف فكرته: تجميع على أساس <strong>الكثافة</strong>.</p>
+<p>بيعمل حاجتين: بيجمّع النقط اللي قريبة من بعض، ويفصل النقط البعيدة. يعني الـ cluster في DBSCAN هو منطقة <strong>مزدحمة</strong>، وأي نقطة لوحدها في الخلا بتبقى noise.</p>
+<p>وثلاث فروق عن K-Means، وكلهم في السلايد:</p>
+<ul>
+<li><strong>مش محتاج عدد الـ clusters</strong> — مش لازم تحدد K.</li>
+<li><strong>بيلاقي الـ clusters أوتوماتيك</strong> من شكل البيانات.</li>
+<li><strong>بيعرف يكتشف الـ noise والـ outliers</strong> ويعزلهم بدل ما يجبرهم يدخلوا cluster.</li>
+</ul>
+<p>عشان كده DBSCAN أحسن من K-Means لو البيانات فيها outliers أو مجموعات مش دائرية.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> بيانات GPS لمواقف عربيات: المناطق المزدحمة بتطلع clusters، وأي إشارة شاذة بعيدة بتطلع noise. K-Means كان هيجبرها تدخل أقرب cluster ويبوّظ النتيجة.</p></div>
+<p class="slide-ref">السلايد ٤٦ من ٤٧</p>
+<h3 dir="ltr">DBSCAN — parameters</h3>
+<blockquote class="slide-quote" dir="ltr">Two important parameters that control how clusters are formed: 1. Epsilon (eps): defines the maximum distance between two points to be considered neighbors. Ex. points within distance 3 are 'neighbors'. 2. MinPts: minimum number of neighbors needed to be a Core point. Table of points A-F with X, Y; scatter plot.</blockquote>
+<div class="explain"><p>DBSCAN بيتحكم فيه <strong>parameter اتنين</strong> بس، وفهمهم هو كل حاجة:</p>
+<ol>
+<li><strong>Epsilon (ε)</strong>: أقصى مسافة بين نقطتين عشان يبقوا "<strong>neighbors</strong>". مثال السلايد: أي نقطتين المسافة بينهم ٣ أو أقل يبقوا جيران.</li>
+<li><strong>MinPts</strong>: أقل عدد جيران لازم يكون حوالين النقطة عشان تبقى <strong>Core point</strong>.</li>
+</ol>
+<p>والجدول فيه ٦ نقط: A(٢،٣)، B(٣،٤)، C(٢،٥)، D(١٠،٢)، E(٩،١)، F(١٠،٩). بص على التوزيع: A وB وC قريبين من بعض (ناحية الشمال فوق)، وD وE وF في ناحية تانية خالص.</p>
+<p>فلو ε صغيرة، المجموعة الأولى هتبقى cluster والتانية cluster، وأي نقطة معزولة تبقى noise. لو ε كبيرة أوي، كلهم يبقوا cluster واحد — وده اللي بنسميه <strong>under-clustering</strong>.</p><table>
+<tr><th>Point</th><th>X</th><th>Y</th></tr>
+<tr><td>A</td><td>2</td><td>3</td></tr>
+<tr><td>B</td><td>3</td><td>4</td></tr>
+<tr><td>C</td><td>2</td><td>5</td></tr>
+<tr><td>D</td><td>10</td><td>2</td></tr>
+<tr><td>E</td><td>9</td><td>1</td></tr>
+<tr><td>F</td><td>10</td><td>9</td></tr>
+</table></div>
+<div class="example"><p><strong>مثال تاني:</strong> مثال عملي: ε = ٢ وMinPts = ٣. نقطة عندها ٤ جيران جوه الـ ٢ → Core. نقطة عندها جارين بس لكنها جوه ε من Core → Border. نقطة لوحدها بعيدة → Noise.</p></div>
+<p class="slide-ref">السلايد ٤٧ من ٤٧</p>
+<h3 dir="ltr">DBSCAN — point types</h3>
+<blockquote class="slide-quote" dir="ltr">Points are: Core Point: #neighbors &gt;= MinPts. Border Point: #neighbors &lt; MinPts, it is within eps of a Core point. Noise Point: #neighbors &lt; MinPts, it is NOT within eps of any Core point. MinPts = 4: a point needs at least 4 points in its neighborhood to be a Core Point. Epsilon (eps) = 1: the distance between a point and its neighbors must be 1 unit or less.</blockquote>
+<div class="explain"><p>آخر سلايد في الديك، وهو أهم سلايد في DBSCAN: كل نقطة في البيانات ليها <strong>واحد من تلات أنواع</strong>.</p>
+<ul>
+<li><strong>Core point</strong>: عدد جيرانها ≥ MinPts. يعني النقطة دي في وسط منطقة مزدحمة.</li>
+<li><strong>Border point</strong>: عدد جيرانها أقل من MinPts، <strong>لكنها</strong> جوه ε من Core point. يعني على الحرف، بتتكمل الـ cluster لكن مش مركزه.</li>
+<li><strong>Noise point</strong>: عدد جيرانها أقل من MinPts، <strong>ومش</strong> جوه ε من أي Core point. يعني شاردة لوحدها.</li>
+</ul>
+<p>وفي السلايد مثال بالأرقام: <strong>MinPts = 4</strong> (لازم ٤ نقط على الأقل في الجيرة عشان تبقى Core — والرسمة في السلايد بتحسب النقطة نفسها ضمن الجيران) و<strong>eps = 1</strong> (المسافة لازم تكون ١ أو أقل).</p>
+<p>وبناء الـ cluster بيبدأ من Core point، وبيضم كل الجيران، وأي Border point بتلزق بالـ cluster اللي جوه مداها.</p></div>
+<div class="example"><p><strong>مثال تاني:</strong> لو MinPts = 4 وeps = 1، ونقطة عندها ٣ جيران بس على مسافة ٠.٨، وجنبها Core point على مسافة ٠.٩ → تبقى Border point، مش Noise، لأنها جوه ε من Core.</p></div>
+<h2>أسئلة على الفصل ٢٠</h2>
+<p>٨ أسئلة على نمط الامتحان: تعريفات، حسابات، وأسئلة اختيار. جرّب تحل الأول وبعدين افتح الإجابة.</p>
+<div class="q">
+<p class="q-text">س١. اشرح الفرق بين MAP و ML، وإمتى يكونوا نفس النتيجة؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p><strong>MAP</strong> بيختار الـ hypothesis اللي بتكبّر P(d|h) P(h) — يعني الـ likelihood مضروبة في الـ prior. <strong>ML</strong> بيختار اللي بتكبّر P(d|h) بس، من غير prior.</p>
+<p>الاتنين بيبقوا نفس النتيجة لما الـ prior يكون <strong>uniform</strong> (كل الـ hypotheses ليها نفس الاحتمال المبدئي)، لأن ضرب كل الـ likelihoods في نفس الرقم مش بيغيّر الترتيب. وكمان مع بيانات كبيرة، الـ prior بيبقى بلا تأثير تقريبًا فالاتنين يتقاربوا.</p></div></details>
+</div>
+<div class="q">
+<p class="q-text">س٢. عندنا ٣ hypotheses: likelihoods ٠.٦، ٠.٨، ٠.٧ وpriors ٠.٥، ٠.٣، ٠.٢. مين الفايز في MAP ومين في ML؟</p>
+<details><summary>الإجابة</summary><div class="answer">
+<div class="tbl-scroll"><table>
+<thead><tr><th>الـ hypothesis</th><th class="num">P(d|h)</th><th class="num">P(h)</th><th class="num">P(d|h) × P(h)</th><th>الفايز</th></tr></thead>
+<tbody>
+<tr class="hl"><td>H1</td><td class="num">٠.٦</td><td class="num">٠.٥</td><td class="num">٠.٣٠</td><td>MAP</td></tr>
+<tr><td>H2</td><td class="num">٠.٨</td><td class="num">٠.٣</td><td class="num">٠.٢٤</td><td>ML</td></tr>
+<tr><td>H3</td><td class="num">٠.٧</td><td class="num">٠.٢</td><td class="num">٠.١٤</td><td>—</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>اضرب لكل صف: likelihood × prior، وحط الناتج في العمود الرابع.</li>
+<li>MAP بياخد أكبر رقم في عمود الضرب: ٠.٣٠ لـ H1.</li>
+<li>ML بياخد أكبر likelihood لوحدها، من غير prior: ٠.٨ لـ H2.</li>
+</ol>
+<p class="final"><span class="f-lbl">النتيجة</span><b>MAP → H1</b> و<b>ML → H2</b>. الـ prior القوي (٠.٥) قلبت النتيجة، رغم إن H2 بتفسّر البيانات أحسن.</p>
+</div></details>
+</div>
+<div class="q">
+<p class="q-text">س٣. شنطة فيها نسبة مجهولة θ من الـ cherry. فتحنا ٢٠ candy، طلع ١٢ cherry. احسب θ بالـ ML، وقول إيه المشكلة لو طلع ٢٠ lime.</p>
+<details><summary>الإجابة</summary><div class="answer">
+<div class="tbl-scroll"><table>
+<thead><tr><th>الحالة</th><th class="num">c</th><th class="num">l</th><th class="num">N</th><th class="num">θ</th><th class="num">Beta(a,b)</th><th class="num">المتوسط</th></tr></thead>
+<tbody>
+<tr><td>اللي حصل</td><td class="num">١٢</td><td class="num">٨</td><td class="num">٢٠</td><td class="num">٠.٦٠</td><td class="num">Beta(13, 9)</td><td class="num">≈ ٠.٥٩</td></tr>
+<tr class="hl"><td>لو طلع ٢٠ lime</td><td class="num">٠</td><td class="num">٢٠</td><td class="num">٢٠</td><td class="num">٠.٠٠</td><td class="num">Beta(1, 21)</td><td class="num">≈ ٠.٠٤٥</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>قاعدة الـ ML من السلايد ١١: <bdi dir="ltr">θ = c ÷ N = 12 ÷ 20 = 0.6</bdi>.</li>
+<li>لو الـ ٢٠ كلهم lime يبقى <bdi dir="ltr">c = 0</bdi> و<bdi dir="ltr">θ = 0</bdi>، والـ model بيقول احتمال الـ cherry صفر.</li>
+<li>دي مشكلة الـ 0 counts: رقم من عيّنة صغيرة بيتحول لاستحالة مطلقة.</li>
+<li>الحل: prior زي Beta(1,1). كل cherry بتزوّد a، وكل lime بتزوّد b، والمتوسط <bdi dir="ltr">a ÷ (a + b)</bdi>.</li>
+</ol>
+<p class="final"><span class="f-lbl">النتيجة</span><bdi dir="ltr"><b>θ_ML = 0.6</b></bdi> في الحالة العادية، و<bdi dir="ltr"><b>θ_ML = 0</b></bdi> في حالة الـ ٢٠ lime — والـ Bayesian بيدي <bdi dir="ltr"><b>1/22 ≈ 0.045</b></bdi> بدل الصفر.</p>
+</div></details>
+</div>
+<div class="q">
+<p class="q-text">س٤. ليه naive Bayes اسمه «naive»؟ وإيه ميزته في عدد الـ parameters؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p>لأنه بيفترض إن الـ features <strong>مستقلة</strong> عن بعض بشرط الـ class — وده افتراض ساذج، لأن في الواقع الـ features بترتبط ببعض (زي "free" و"win" في إيميلات spam).</p>
+<p>الميزة: بفضل الافتراض ده، احتمال الـ class بيتحسب كضرب بسيط، وعدد الـ parameters = <strong>2n + 1</strong> بس لو عندنا n feature منطقية (٢ لكل feature + ١ للـ prior). يعني النموذج صغير وبيتوسّع مع المشاكل الكبيرة.</p>
+<p>وده سبب إنه بيشتغل كويس مع بيانات قليلة، رغم إن دقته أقل من decision tree.</p></div></details>
+</div>
+<div class="q">
+<p class="q-text">س٥. إيه علاقة minimizing sum of squared errors بالـ maximum likelihood؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p>لو الـ noise حول الخط <strong>Gaussian</strong> بثبات الـ variance، يبقى تكبير الـ likelihood = تصغير مجموع مربعات الأخطاء. يعني <strong>least squares</strong> مش مجرد حيلة حسابية، هي نفسها الـ ML solution تحت الافتراض ده.</p>
+<p>الخطأ E = مجموع (yi − ŷi)²، والخط الأحسن هو اللي بيصغّره. المربع بيعاقب الغلطة الكبيرة أكتر، وده اللي بيخلي الخط يقرّب من النقط البعيدة.</p></div></details>
+</div>
+<div class="q">
+<p class="q-text">س٦. اشرح خطوات الـ EM في مثال خليط الـ Gaussians.</p>
+<details><summary>الإجابة</summary><div class="answer"><p><strong>التهيئة</strong>: ابدأ بـ means وvariances وweights عشوائية.</p>
+<p><strong>E-step</strong>: لكل نقطة، احسب احتمال انتمائها لكل Gaussian (بالـ Bayes' rule مع conditional independence). مثال: candy جاية من الشنطة ١ باحتمال ٠.٩.</p>
+<p><strong>M-step</strong>: حدّث الـ parameters بالعدّادات المتوقعة — الـ mean = مجموع (الاحتمال × القيمة) ÷ مجموع الاحتمالات، والـ variance بنفس الطريقة، والوزن w = n ÷ N.</p>
+<p>كرر لحد ما الـ log-likelihood يثبت. وهو بيزيد في كل iteration، ومستحيل يقل، لكن ممكن يوقف عند local maximum.</p></div></details>
+</div>
+<div class="q">
+<p class="q-text">س٧. ٤ candies، احتمالات انتمائهم للشنطة ١ هي ٠.٩، ٠.٧، ٠.٤، ٠.٢. احسب العدد المتوقع ونسبة الشنطة ١.</p>
+<details><summary>الإجابة</summary><div class="answer">
+<div class="tbl-scroll"><table>
+<thead><tr><th>الـ candy</th><th class="num">P(Bag = 1)</th></tr></thead>
+<tbody>
+<tr><td>١</td><td class="num">٠.٩</td></tr>
+<tr><td>٢</td><td class="num">٠.٧</td></tr>
+<tr><td>٣</td><td class="num">٠.٤</td></tr>
+<tr><td>٤</td><td class="num">٠.٢</td></tr>
+<tr class="total"><td>المجموع = العدد المتوقع</td><td class="num">٢.٢</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>العدد المتوقع = مجموع احتمالات الشنطة ١: <bdi dir="ltr">0.9 + 0.7 + 0.4 + 0.2 = 2.2</bdi>.</li>
+<li>النسبة = العدد المتوقع ÷ عدد الـ candies = <bdi dir="ltr">2.2 ÷ 4 = 0.55</bdi>.</li>
+<li>لو المطلوب الـ cherry بس: اجمع نفس الاحتمالات على الـ cherry candies فقط، واقسم على العدد المتوقع الكلي للشنطة ١ (normalized expected counts).</li>
+</ol>
+<p class="final"><span class="f-lbl">النتيجة</span><b>العدد المتوقع <bdi dir="ltr">2.2</bdi></b>، و<b>نسبة الشنطة ١ = <bdi dir="ltr">0.55</bdi> (٥٥٪)</b> من الـ candies.</p>
+</div></details>
+</div>
+<div class="q">
+<p class="q-text">س٨. إمتى تستخدم MAP بدل الـ full Bayesian learning؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p>لما الجمع على كل الـ hypotheses يبقى مستحيل حسابيًا — زي 2^64 دالة منطقية لـ ٦ attributes. الـ MAP بياخد hypothesis واحدة بس، فالحساب بيبقى ممكن.</p>
+<p>الثمن: بتخسر فكرة "التصويت الموزون". الـ full Bayesian بيدي تنبؤ أنعم وأصدق، خصوصًا لما البيانات قليلة. مع بيانات كتيرة، الـ posterior بيتركّز على hypothesis واحدة أصلاً، فالفقد بيبقى بسيط.</p></div></details>
+</div>
+<h2>أسئلة على Unsupervised Learning</h2>
+<p>٦ أسئلة على الـ ٩ سلايد الأخيرة.</p>
+<div class="q">
+<p class="q-text">س١. إيه الفرق الأساسي بين الـ supervised والـ unsupervised؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p>في <strong>supervised</strong> البيانات ليها <strong>labels</strong>: كل مثال معاه الإجابة الصح، والموديل بيتعلم يقلّدها.</p>
+<p>في <strong>unsupervised</strong> مفيش labels خالص: الـ algorithm بيدوّر على الأنماط والتركيب بنفسه، ومفيش "إجابة صح" يتقاس عليها.</p>
+<p>النتيجة: unsupervised بيتستخدم في grouping وpattern discovery وhidden relationships — زي clustering العملاء أو كشف الـ anomalies.</p></div></details>
+</div>
+<div class="q">
+<p class="q-text">س٢. اذكر خطوات K-Means، وإيه عيبه الأساسي؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p>١) اختار K. ٢) اختار K نقط عشوائية كـ centers. ٣) وزّع كل نقطة على أقرب center. ٤) احسب الـ center الجديد كمتوسط نقط الـ cluster. ٥) كرر ٣ و٤. ٦) قف لما الـ centers تثبت.</p>
+<p>العيوب: لازم تحدد <strong>K</strong> مقدمًا وهو مش معروف غالبًا؛ النتيجة بتعتمد على البداية العشوائية (ممكن توقف عند حل سيئ)؛ ومش كويس مع clusters مش دائرية أو فيها noise، لأنه بيجبر كل نقطة تدخل cluster.</p></div></details>
+</div>
+<div class="q">
+<p class="q-text">س٣. إمتى تفضّل DBSCAN على K-Means؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p>لما <strong>متعرفش عدد الـ clusters</strong>، أو لما البيانات فيها <strong>noise و outliers</strong> عايز تعزلهم بدل ما تدخلهم غلط، أو لما الـ clusters مش دائرية (زي أشكال مقوّسة أو متداخلة).</p>
+<p>DBSCAN بيبني الـ clusters على الكثافة: Core points وBorder points وNoise. وعيبه إنه حساس للـ eps وMinPts، ولو الكثافة مختلفة بين المجموعات ممكن يفشل.</p></div></details>
+</div>
+<div class="q">
+<p class="q-text">س٤. اشرح Core و Border و Noise point، مع MinPts = 4 و eps = 1.</p>
+<details><summary>الإجابة</summary><div class="answer">
+<div class="tbl-scroll"><table>
+<thead><tr><th>نوع النقطة</th><th>الشرط (MinPts = 4، eps = 1)</th><th>معناها في المثال</th></tr></thead>
+<tbody>
+<tr><td>Core</td><td>عدد الجيران ≥ ٤، وكلهم على مسافة ≤ ١</td><td>في وسط منطقة مزدحمة</td></tr>
+<tr><td>Border</td><td>عدد الجيران &lt; ٤، لكنها على مسافة ≤ ١ من Core point</td><td>على حرف الـ cluster</td></tr>
+<tr><td>Noise</td><td>عدد الجيران &lt; ٤، ومش على مسافة ≤ ١ من أي Core point</td><td>شاردة، ومش من أي cluster</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>عُدّ الجيران اللي على مسافة ≤ eps من النقطة.</li>
+<li>لو العدد ≥ MinPts → Core point، وخلاص.</li>
+<li>لو أقل: بص لو فيه Core point على مسافة ≤ eps → Border، وإلا → Noise.</li>
+<li>الحالة الحدّية في السؤال: ٣ جيران بس وجنبها Core على ٠.٩ — تبقى Border مش Noise، لأن ٠.٩ &lt; ١.</li>
+</ol>
+<p class="final"><span class="f-lbl">النتيجة</span>العدد بيحدد <b>Core</b>، والقرب من Core بيحدد <b>Border</b>، والبُعد عن الاتنين هو <b>Noise</b>.</p>
+</div></details>
+</div>
+<div class="q">
+<p class="q-text">س٥. ليه الـ Gaussian Mixture Model بيعتبر clustering «ناعم»؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p>لأن كل نقطة بتاخد <strong>احتمال</strong> لكل cluster، مش عضوية حاسمة. يعني نقطة ممكن تكون ٧٠٪ في المجموعة الأولى و٣٠٪ في التانية، بدل ما نقول هي من الأولى وخلاص (زي K-Means).</p>
+<p>وده بيخليه أدق في الحدود بين المجموعات، وبيتعامل مع التداخل بشكل طبيعي. وبيتدرّب بالـ EM: E-step بيحسب الاحتمالات، وM-step بيحدّث الـ means والـ variances والـ weights.</p></div></details>
+</div>
+<div class="q">
+<p class="q-text">س٦. ليه الـ log-likelihood في الـ EM بيزيد في كل iteration؟ وإيه الخطورة؟</p>
+<details><summary>الإجابة</summary><div class="answer"><p>لأن كل خطوة بتحسّن النموذج: الـ E-step بيحسب أفضل تقدير للمخفي بالنموذج الحالي، والـ M-step بيختار الـ parameters اللي بتكبّر الـ expected log-likelihood. فالمجموع بيزيد أو يثبت، ومستحيل يقل.</p>
+<p>الخطورة: الثبات ممكن يكون <strong>local maximum</strong>، مش الحل الأحسن عالميًا. لو البداية وحشة، ممكن توصل لقمة صغيرة وتسيب الحقيقية — عشان كده بيتكرر ببدايات مختلفة.</p></div></details>
+</div>
+</section>
